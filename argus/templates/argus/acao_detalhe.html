@@ -1,0 +1,44 @@
+{% extends "argus/base.html" %}{% load argus_tags %}
+{% block titulo %}Ação #{{ object.pk }}{% endblock %}
+{% block conteudo %}
+{% with a=object %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 titulo-secao mb-0">Ação #{{ a.pk }} — {{ a.tipo }} {{ a.modulo }}
+    <span class="status status-{{ a.status }} align-middle">{{ a.get_status_display }}</span>{% if a.em_atraso %} <span class="status atraso align-middle">Em atraso</span>{% endif %}</h1>
+  <div class="d-flex gap-2">
+    {% if a.editavel %}<a class="btn-argus" href="{% url 'argus:acao_editar' a.pk %}"><i class="bi bi-pencil-square"></i> Editar</a>{% endif %}
+    {% if teste %}<a class="btn-argus" href="{% url 'argus:teste' teste.pk %}"><i class="bi bi-clipboard-check"></i> Registro de teste</a>{% endif %}
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-7"><div class="card card-argus h-100"><div class="card-body"><dl class="row dl-argus mb-0">
+    <dt class="col-sm-4">Projeto</dt><dd class="col-sm-8"><a href="{% url 'argus:projeto' a.projeto_id %}">{{ a.projeto }}</a></dd>
+    <dt class="col-sm-4">Módulo</dt><dd class="col-sm-8"><a href="{% url 'argus:modulo' a.modulo_id %}">{{ a.modulo }}</a> — {{ a.modulo.titulo }}</dd>
+    <dt class="col-sm-4">O que deve ser feito</dt><dd class="col-sm-8">{{ a.descricao|linebreaksbr|default:"—" }}</dd>
+    <dt class="col-sm-4">Analista</dt><dd class="col-sm-8">{{ a.analista|default:"—" }}{% if a.horas_dia_analista %} ({{ a.horas_dia_analista }} h/dia no timebox){% endif %}</dd>
+    <dt class="col-sm-4">Horas previstas / gastas / saldo</dt><dd class="col-sm-8">{{ a.horas_previstas }} / {{ a.horas_gastas }} / {{ a.saldo_horas }}</dd>
+    <dt class="col-sm-4">Início do timebox</dt><dd class="col-sm-8">{{ a.data_inicio|date:"d/m/Y H:i"|default:"—" }}</dd>
+    <dt class="col-sm-4">Fim previsto</dt><dd class="col-sm-8">{{ a.data_fim_prevista|date:"d/m/Y"|default:"—" }}</dd>
+    <dt class="col-sm-4">Conclusão</dt><dd class="col-sm-8">{{ a.data_conclusao|date:"d/m/Y H:i"|default:"—" }}</dd>
+    <dt class="col-sm-4">Incluída por</dt><dd class="col-sm-8">{{ a.criado_por|default:"—" }} em {{ a.criado_em|date:"d/m/Y H:i" }}</dd>
+  </dl></div></div></div>
+  <div class="col-lg-5"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-arrow-repeat"></i> Mudar status</div><div class="card-body">
+    {% if form_transicao %}
+    <form method="post" action="{% url 'argus:acao_status' a.pk %}">{% csrf_token %}
+      {% for campo in form_transicao %}<div class="mb-3"><label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+        {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}{{ campo.errors }}</div>{% endfor %}
+      <button class="btn-argus"><i class="bi bi-check2-circle"></i> Aplicar</button>
+    </form>
+    {% else %}<p class="text-secondary mb-0">Status final: não há transições disponíveis.</p>{% endif %}
+  </div></div></div>
+</div>
+<div class="card card-argus mt-4"><div class="card-header"><i class="bi bi-stopwatch"></i> Apontamentos de horas</div>
+<div class="table-responsive"><table class="table table-argus table-sm mb-0">
+  <thead><tr><th>Quando</th><th>Analista</th><th>Horas</th><th>Evento</th><th>Registrado por</th><th>Observação</th></tr></thead>
+  <tbody>{% for ap in apontamentos %}<tr><td>{{ ap.registrado_em|date:"d/m/Y H:i" }}</td><td>{{ ap.analista }}</td><td>{{ ap.horas }}</td>
+    <td>{{ a|rotulo:ap.evento }}</td><td>{{ ap.registrado_por|default:"—" }}</td><td>{{ ap.observacao }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-secondary">Sem apontamentos.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "argus/parciais/historico.html" with objeto=a %}
+{% endwith %}
+{% endblock %}

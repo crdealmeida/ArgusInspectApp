@@ -1,0 +1,26 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Testes{% endblock %}
+{% block conteudo %}
+<h1 class="h4 titulo-secao mb-3">Registros de teste unitário</h1>
+<p class="text-secondary small">Cada ação TESTAR gera automaticamente o seu registro de teste.</p>
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-md-3"><label class="form-label small" for="q">Módulo</label><input id="q" class="form-control form-control-sm" name="q" value="{{ request.GET.q }}"></div>
+  <div class="col-md-3"><label class="form-label small" for="status">Status</label><select id="status" name="status" class="form-select form-select-sm"><option value="">Todos</option>
+    {% for v, r in status_opcoes %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn-argus btn-sm"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card card-argus"><div class="table-responsive"><table class="table table-argus table-hover table-sm mb-0">
+  <thead><tr><th>Módulo</th><th>Ação</th><th>Projeto</th><th>Analista</th><th>Status</th><th></th><th>% Total</th><th>% Novo</th><th>% Pré-exist.</th><th>Scripts OK/Total</th><th>Início</th><th>Finalização</th></tr></thead>
+  <tbody>{% for t in object_list %}
+    <tr><td><a class="link-linha" href="{% url 'argus:teste' t.pk %}">{{ t.acao.modulo }}</a></td>
+      <td><a href="{% url 'argus:acao' t.acao_id %}">#{{ t.acao_id }}</a></td><td>{{ t.acao.projeto.numero_identificador }}</td>
+      <td>{{ t.analista|default:"—" }}</td><td><span class="status status-{{ t.status }}">{{ t.get_status_display }}</span></td>
+      <td><span class="indicador {{ t.indicador }}"></span></td>
+      <td class="text-end">{{ t.cobertura_total|default_if_none:"" }}</td><td class="text-end">{{ t.cobertura_nova|default_if_none:"" }}</td>
+      <td class="text-end">{{ t.cobertura_preexistente|default_if_none:"" }}</td>
+      <td class="text-end">{{ t.scripts_ok|default_if_none:"—" }}/{{ t.scripts_codificados|default_if_none:"—" }}</td>
+      <td>{{ t.data_inicio|date:"d/m/Y"|default:"—" }}</td><td>{{ t.data_finalizacao|date:"d/m/Y"|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="12" class="text-secondary">Nenhum registro de teste.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "argus/parciais/paginacao.html" %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% load argus_tags %}<div class="card card-argus mt-4"><div class="card-header"><i class="bi bi-clock-history"></i> Histórico de status</div>
+<div class="table-responsive"><table class="table table-argus table-sm mb-0">
+  <thead><tr><th>Quando</th><th>De</th><th>Para</th><th>Usuário</th><th>Justificativa</th></tr></thead>
+  <tbody>{% for h in objeto.historico %}
+    <tr><td>{{ h.registrado_em|date:"d/m/Y H:i" }}</td><td>{{ objeto|rotulo:h.status_anterior }}</td>
+      <td><span class="status status-{{ h.status_novo }}">{{ objeto|rotulo:h.status_novo }}</span></td>
+      <td>{{ h.usuario|default:"—" }}</td><td>{{ h.justificativa|linebreaksbr }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-secondary">Sem registros.</td></tr>{% endfor %}</tbody>
+</table></div></div>

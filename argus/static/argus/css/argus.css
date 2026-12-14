@@ -1,0 +1,101 @@
+/* Identidade visual Argus Inspect: Deep Blue, Metallic Gold, Ice White, Accent Gold.
+   Botões em CSS (não PNG) para manter acessibilidade, zoom e estado desabilitado. */
+:root, [data-bs-theme="dark"] {
+  --argus-azul: #0b1933;
+  --argus-azul-2: #10254b;
+  --argus-azul-3: #183564;
+  --argus-borda: #2a4a7f;
+  --argus-ouro: #e5c158;
+  --argus-ouro-2: #c9a23f;
+  --argus-gelo: #f0f6ff;
+  --bs-body-bg: var(--argus-azul);
+  --bs-body-color: var(--argus-gelo);
+  --bs-border-color: var(--argus-borda);
+  --bs-link-color: var(--argus-ouro);
+  --bs-link-hover-color: #f4d98a;
+  --bs-link-color-rgb: 229, 193, 88;
+  --bs-secondary-color: #a9bbd8;
+  --bs-tertiary-bg: var(--argus-azul-2);
+}
+
+html { background: var(--argus-azul); color-scheme: dark; }
+body {
+  background: radial-gradient(ellipse at top right, #15336a 0%, var(--argus-azul) 55%) fixed;
+  min-height: 100vh;
+}
+
+.navbar-argus { background: rgba(8, 19, 40, .92); border-bottom: 1px solid var(--argus-ouro-2); }
+.navbar-argus .navbar-brand img { height: 46px; border-radius: 6px; }
+.navbar-argus .nav-link { color: var(--argus-gelo); }
+.navbar-argus .nav-link:hover, .navbar-argus .nav-link.active { color: var(--argus-ouro); }
+.dropdown-menu { background: var(--argus-azul-2); border-color: var(--argus-borda); }
+.dropdown-item { color: var(--argus-gelo); }
+.dropdown-item:hover { background: var(--argus-azul-3); color: var(--argus-ouro); }
+
+.titulo-secao { color: var(--argus-ouro); text-transform: uppercase; letter-spacing: .04em; font-weight: 700;
+  border-bottom: 1px solid rgba(229,193,88,.35); padding-bottom: .4rem; }
+
+.card-argus { background: linear-gradient(180deg, var(--argus-azul-2), #0d1f40); border: 1px solid var(--argus-borda);
+  border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.card-argus .card-header { background: transparent; border-bottom-color: var(--argus-borda); color: var(--argus-ouro); font-weight: 600; }
+
+/* Botão pílula das pranchas: normal azul, hover com brilho dourado, ativo com borda dourada. */
+.btn-argus {
+  --cor-borda: #3b62a3;
+  display: inline-flex; align-items: center; gap: .55rem;
+  padding: .45rem 1.1rem .45rem .55rem; border-radius: 999px;
+  color: var(--argus-gelo); background: linear-gradient(180deg, #1c3f78, #11295a);
+  border: 1.5px solid var(--cor-borda); font-weight: 500; text-decoration: none; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 6px rgba(0,0,0,.35);
+  transition: box-shadow .18s ease, border-color .18s ease, transform .12s ease;
+}
+.btn-argus .bi {
+  display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  color: var(--argus-ouro); background: rgba(0,0,0,.25); border-right: 1px solid rgba(255,255,255,.2);
+}
+.btn-argus:hover, .btn-argus:focus-visible {
+  color: #fff; border-color: var(--argus-ouro);
+  box-shadow: 0 0 10px rgba(229,193,88,.55), inset 0 1px 0 rgba(255,255,255,.15);
+}
+.btn-argus:active, .btn-argus.active { transform: scale(.98); border-color: var(--argus-ouro);
+  box-shadow: 0 0 16px rgba(229,193,88,.85); }
+.btn-argus:disabled, .btn-argus.disabled { opacity: .45; filter: grayscale(85%); pointer-events: none; }
+.btn-argus.btn-sm { padding: .2rem .8rem .2rem .3rem; font-size: .875rem; }
+.btn-argus.btn-sm .bi { width: 1.5rem; height: 1.5rem; }
+.btn-argus.perigo .bi { color: #ff8a8a; }
+
+.table-argus { --bs-table-bg: transparent; --bs-table-color: var(--argus-gelo); --bs-table-hover-bg: rgba(229,193,88,.07);
+  --bs-table-hover-color: var(--argus-gelo); --bs-table-striped-bg: rgba(255,255,255,.025); font-size: .9rem; }
+.table-argus thead th { background: #b8d4ef; color: #0b1933; font-weight: 700; white-space: nowrap; border-color: #7a9cc4; }
+.table-argus td { vertical-align: middle; }
+
+.form-control, .form-select { background-color: #0a1730; color: var(--argus-gelo); border-color: var(--argus-borda); }
+.form-control:focus, .form-select:focus { background-color: #0a1730; color: var(--argus-gelo); border-color: var(--argus-ouro);
+  box-shadow: 0 0 0 .2rem rgba(229,193,88,.25); }
+.form-label { color: #cfe0f7; font-weight: 500; }
+.errorlist { color: #ff9b9b; list-style: none; padding-left: 0; margin: .25rem 0 0; font-size: .875rem; }
+
+.indicador { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.4); }
+.indicador.verde { background: #4caf88; }
+.indicador.vermelho { background: #e0503a; }
+.indicador.sem_dados { background: #6c7a91; }
+
+.status { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600;
+  background: #233f6e; color: var(--argus-gelo); white-space: nowrap; }
+.status-PENDENTE, .status-INCLUIDO, .status-BACKLOG { background: #3a4a66; }
+.status-EM_ANDAMENTO, .status-INICIADO { background: #1f5fb4; }
+.status-BLOQUEADO, .status-SUSPENSO { background: #b5761e; }
+.status-CONCLUIDO, .status-IMPLANTADO, .status-HOMOLOGADO, .status-PRONTO_IMPLANTACAO { background: #2e8b62; }
+.status-CANCELADO, .status-INVALIDADO { background: #8a3434; }
+.status-DISPONIVEL_HOMOLOGAR, .status-EM_HOMOLOGACAO { background: #6a4fb3; }
+.status-PENDENTE_CCM { background: #9c8125; }
+.atraso { background: #c0392b; }
+
+.hero-login { background: url("../img/hero.jpg") center/cover no-repeat; min-height: 100vh; }
+.painel-numero { font-size: 2rem; font-weight: 700; color: var(--argus-ouro); line-height: 1; }
+.dl-argus dt { color: #a9bbd8; font-weight: 500; }
+a.link-linha { color: var(--argus-gelo); text-decoration: none; font-weight: 600; }
+a.link-linha:hover { color: var(--argus-ouro); }
+.pagination { --bs-pagination-bg: var(--argus-azul-2); --bs-pagination-color: var(--argus-gelo);
+  --bs-pagination-border-color: var(--argus-borda); --bs-pagination-active-bg: var(--argus-ouro-2);
+  --bs-pagination-active-border-color: var(--argus-ouro); }

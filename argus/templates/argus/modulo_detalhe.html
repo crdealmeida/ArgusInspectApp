@@ -1,0 +1,30 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Módulo {{ object.nome }}{% endblock %}
+{% block conteudo %}
+{% with m=object %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 titulo-secao mb-0">Módulo {{ m.nome }}</h1>
+  <div class="d-flex gap-2">
+    <a class="btn-argus" href="{% url 'argus:modulo_editar' m.pk %}"><i class="bi bi-pencil-square"></i> Editar</a>
+    <a class="btn-argus" href="{% url 'argus:acao_nova' %}?modulo={{ m.pk }}"><i class="bi bi-plus-circle"></i> Registrar ação</a>
+  </div>
+</div>
+<div class="card card-argus mb-4"><div class="card-body"><dl class="row dl-argus mb-0">
+  <dt class="col-sm-3">Título</dt><dd class="col-sm-9">{{ m.titulo }}</dd>
+  <dt class="col-sm-3">Linguagem / plataforma</dt><dd class="col-sm-9">{{ m.get_linguagem_display }} / {{ m.get_plataforma_display|default:"—" }}</dd>
+  <dt class="col-sm-3">Sistema</dt><dd class="col-sm-9">{{ m.sistema|default:"—" }}</dd>
+  <dt class="col-sm-3">Descrição</dt><dd class="col-sm-9">{{ m.descricao|default:"—" }}</dd>
+  <dt class="col-sm-3">Incluído por</dt><dd class="col-sm-9">{{ m.criado_por|default:"—" }} em {{ m.criado_em|date:"d/m/Y H:i" }}</dd>
+</dl></div></div>
+<div class="card card-argus"><div class="card-header"><i class="bi bi-list-task"></i> Ações</div><div class="table-responsive"><table class="table table-argus table-sm mb-0">
+  <thead><tr><th>#</th><th>Ação</th><th>Analista</th><th>Status</th><th>Previstas</th><th>Gastas</th><th>Início</th><th>Fim previsto</th><th>Conclusão</th></tr></thead>
+  <tbody>{% for a in acoes %}{% include "argus/parciais/linha_acao.html" %}{% empty %}<tr><td colspan="9" class="text-secondary">Nenhuma ação.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="row g-4 mt-0">
+  <div class="col-md-6"><div class="card card-argus h-100"><div class="card-header">Pacotes</div><ul class="list-group list-group-flush">
+    {% for p in pacotes %}<li class="list-group-item bg-transparent"><a href="{% url 'argus:pacote' p.pk %}">{{ p }}</a> <span class="status status-{{ p.status }}">{{ p.get_status_display }}</span></li>{% empty %}<li class="list-group-item bg-transparent text-secondary">Nenhum.</li>{% endfor %}</ul></div></div>
+  <div class="col-md-6"><div class="card card-argus h-100"><div class="card-header">Inspeções</div><ul class="list-group list-group-flush">
+    {% for i in inspecoes %}<li class="list-group-item bg-transparent"><a href="{% url 'argus:inspecao' i.pk %}">{{ i.projeto }}</a> <span class="status status-{{ i.status }}">{{ i.get_status_display }}</span></li>{% empty %}<li class="list-group-item bg-transparent text-secondary">Nenhuma.</li>{% endfor %}</ul></div></div>
+</div>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "argus/base.html" %}{% load static %}
+{% block titulo %}Entrar{% endblock %}
+{% block corpo %}
+<div class="hero-login d-flex align-items-center justify-content-center p-3">
+  <div class="card card-argus p-4" style="max-width: 420px; width: 100%; background: rgba(11,25,51,.92);">
+    <div class="text-center mb-3"><img src="{% static 'argus/img/icone-256.png' %}" alt="" width="96" height="96"></div>
+    <h1 class="h4 text-center mb-1">Argus Inspect</h1>
+    <p class="text-center text-secondary mb-4"><em>Inspecione, revise e garanta.</em></p>
+    {% if form.errors %}<div class="alert alert-danger py-2">Usuário ou senha inválidos.</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      <div class="mb-3"><label class="form-label" for="id_username">Usuário</label>
+        <input class="form-control" id="id_username" name="username" autocomplete="username" required autofocus></div>
+      <div class="mb-4"><label class="form-label" for="id_password">Senha</label>
+        <input class="form-control" id="id_password" name="password" type="password" autocomplete="current-password" required></div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn-argus w-100 justify-content-center" type="submit"><i class="bi bi-shield-lock"></i> Entrar</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

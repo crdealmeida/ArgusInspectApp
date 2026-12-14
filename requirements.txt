@@ -1,0 +1,6 @@
+# Versões testadas em 14/12/2026 (Python 3.12 ou 3.13). Django 5.2 é LTS (suporte até abr/2028).
+Django>=5.2.20,<5.3
+psycopg[binary]>=3.2,<4
+waitress>=3.0.2,<4
+whitenoise>=6.7,<7
+python-dotenv>=1.0,<2

@@ -1,0 +1,21 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Analistas{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 titulo-secao mb-0">Analistas</h1>
+  <a class="btn-argus" href="{% url 'argus:analista_novo' %}"><i class="bi bi-person-plus"></i> Novo analista</a>
+</div>
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-md-3"><label class="form-label small" for="q">Nome, apelido ou ID funcional</label><input id="q" class="form-control form-control-sm" name="q" value="{{ request.GET.q }}"></div>
+  <div class="col-auto"><button class="btn-argus btn-sm"><i class="bi bi-people"></i> Consultar analistas</button></div>
+</form>
+<div class="card card-argus"><div class="table-responsive"><table class="table table-argus table-hover table-sm mb-0">
+  <thead><tr><th>Nome</th><th>Apelido</th><th>ID funcional</th><th>Cargo</th><th>Horas/dia</th><th>Usuário</th><th>Ativo</th><th></th></tr></thead>
+  <tbody>{% for a in object_list %}
+    <tr><td>{{ a.nome }}</td><td>{{ a.apelido }}</td><td>{{ a.id_funcional }}</td><td>{{ a.cargo }}</td><td>{{ a.horas_dia }}</td>
+      <td>{{ a.usuario|default:"—" }}</td><td>{% if a.ativo %}<i class="bi bi-check-lg text-success" aria-label="sim"></i>{% else %}<i class="bi bi-x-lg text-danger" aria-label="não"></i>{% endif %}</td>
+      <td><a class="btn-argus btn-sm" href="{% url 'argus:analista_editar' a.pk %}"><i class="bi bi-pencil"></i> Editar</a></td></tr>
+  {% empty %}<tr><td colspan="8" class="text-secondary">Nenhum analista.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "argus/parciais/paginacao.html" %}
+{% endblock %}

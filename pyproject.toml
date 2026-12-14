@@ -1,0 +1,12 @@
+[project]
+name = "argus-inspect"
+version = "1.0.0"
+description = "Documentador de inspeções de módulos e pacotes antes da implantação"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 170
+extend-exclude = ["argus/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]

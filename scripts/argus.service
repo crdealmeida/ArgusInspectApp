@@ -1,0 +1,18 @@
+# Serviço systemd do Argus Inspect.
+# 1) Ajuste User e WorkingDirectory; 2) sudo cp scripts/argus.service /etc/systemd/system/
+# 3) sudo systemctl daemon-reload && sudo systemctl enable --now argus
+[Unit]
+Description=Argus Inspect
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=argus
+WorkingDirectory=/opt/argus-inspect
+ExecStart=/opt/argus-inspect/.venv/bin/python servir.py
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

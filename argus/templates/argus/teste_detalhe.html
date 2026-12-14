@@ -1,0 +1,27 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Teste {{ object.acao.modulo }}{% endblock %}
+{% block conteudo %}
+{% with t=object %}
+<h1 class="h4 titulo-secao mb-3">Registro de teste — {{ t.acao.modulo }}
+  <span class="status status-{{ t.status }} align-middle">{{ t.get_status_display }}</span> <span class="indicador {{ t.indicador }} align-middle"></span></h1>
+<p class="text-secondary">Ação <a href="{% url 'argus:acao' t.acao_id %}">#{{ t.acao_id }} {{ t.acao.tipo }}</a> · projeto {{ t.acao.projeto }} ·
+  cobertura atualizada em {{ t.data_atualizacao_cobertura|date:"d/m/Y"|default:"—" }}</p>
+<div class="row g-4">
+  <div class="col-xl-8"><div class="card card-argus"><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "argus/parciais/campos.html" %}
+      <div class="mt-4"><button class="btn-argus"><i class="bi bi-check2-circle"></i> Gravar dados do teste</button></div>
+    </form></div></div></div>
+  <div class="col-xl-4"><div class="card card-argus"><div class="card-header"><i class="bi bi-arrow-repeat"></i> Mudar status</div><div class="card-body">
+    {% if form_transicao %}
+    <form method="post" action="{% url 'argus:teste_status' t.pk %}">{% csrf_token %}
+      {% for campo in form_transicao %}<div class="mb-3"><label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+        {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}</div>{% endfor %}
+      <button class="btn-argus"><i class="bi bi-check2-circle"></i> Aplicar</button>
+    </form>
+    {% else %}<p class="text-secondary mb-0">Status final.</p>{% endif %}
+  </div></div></div>
+</div>
+{% include "argus/parciais/historico.html" with objeto=t %}
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "argus/base.html" %}
+{% block titulo %}{{ titulo|default:"Formulário" }}{% endblock %}
+{% block conteudo %}
+<h1 class="h4 titulo-secao mb-4">{{ titulo|default:"Trocar senha" }}</h1>
+<div class="card card-argus"><div class="card-body">
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "argus/parciais/campos.html" %}
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn-argus"><i class="bi bi-check2-circle"></i> Gravar</button>
+      <a class="btn-argus" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> Voltar</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

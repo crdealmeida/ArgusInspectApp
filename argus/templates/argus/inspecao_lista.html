@@ -1,0 +1,49 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Inspeções{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 titulo-secao mb-0">Inspeções</h1>
+  <div class="d-flex gap-2">
+    <a class="btn-argus" href="{% url 'argus:inspecao_nova' %}"><i class="bi bi-zoom-in"></i> Nova inspeção</a>
+    <a class="btn-argus" href="{% querystring formato='csv' page=None %}"><i class="bi bi-filetype-csv"></i> Exportar CSV</a>
+  </div>
+</div>
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-md-3"><label class="form-label small" for="q">Módulo, requisição ou observação</label><input id="q" class="form-control form-control-sm" name="q" value="{{ request.GET.q }}"></div>
+  <div class="col-md-3"><label class="form-label small" for="status">Status</label><select id="status" name="status" class="form-select form-select-sm"><option value="">Todos</option>
+    {% for v, r in status_opcoes %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label small" for="projeto">Projeto</label><select id="projeto" name="projeto" class="form-select form-select-sm"><option value="">Todos</option>
+    {% for p in projetos %}<option value="{{ p.pk }}" {% if request.GET.projeto == p.pk|stringformat:"s" %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn-argus btn-sm"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card card-argus"><div class="table-responsive">
+<table class="table table-argus table-hover table-sm mb-0">
+  <thead><tr><th>Módulo</th><th>Analista</th><th>Testador</th><th>Pacote</th><th>Status</th><th>ID Requisição</th><th>Tipo</th>
+    <th>Início alteração</th><th>Conclusão testes</th><th>Atualiz. % cob</th><th></th><th>% Cob. total</th><th>% Cob. novo</th>
+    <th>Pendência?</th><th>Testes OK</th><th>Total testes</th><th>Observações</th></tr></thead>
+  <tbody>
+  {% for l in linhas %}{% with i=l.inspecao t=l.teste %}
+    <tr>
+      <td><a class="link-linha" href="{% url 'argus:inspecao' i.pk %}">{{ i.modulo }}</a></td>
+      <td>{{ l.analista|default:"—" }}</td><td>{{ l.testador|default:"—" }}</td>
+      <td class="fw-semibold">{{ i.pacote.modulo_guia|default:"—" }}</td>
+      <td><span class="status status-{{ i.status }}">{{ i.get_status_display }}</span></td>
+      <td>{% if i.pacote %}<a href="{% url 'argus:pacote' i.pacote.pk %}">{{ i.pacote.numero_requisicao }}</a>{% else %}—{% endif %}</td>
+      <td>{{ i.modulo.get_linguagem_display }}</td>
+      <td>{{ l.acao_dev.data_inicio|date:"d/m/Y"|default:"" }}</td>
+      <td>{{ t.data_finalizacao|date:"d/m/Y"|default:"" }}</td>
+      <td>{{ t.data_atualizacao_cobertura|date:"d/m/Y"|default:"" }}</td>
+      <td><span class="indicador {{ l.indicador }}" title="{{ l.indicador }}"></span></td>
+      <td class="text-end">{% if t.cobertura_total is not None %}{{ t.cobertura_total|floatformat:0 }}%{% endif %}</td>
+      <td class="text-end">{% if t.cobertura_nova is not None %}{{ t.cobertura_nova|floatformat:0 }}%{% endif %}</td>
+      <td>{% if t.pendencia %}<span class="status status-BLOQUEADO" title="{{ t.descricao_pendencia }}">Sim</span>{% endif %}</td>
+      <td class="text-end">{{ t.scripts_ok|default_if_none:"" }}</td><td class="text-end">{{ t.scripts_codificados|default_if_none:"" }}</td>
+      <td>{{ i.observacao|truncatechars:60 }}</td>
+    </tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="17" class="text-secondary">Nenhuma inspeção encontrada.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% include "argus/parciais/paginacao.html" %}
+{% endblock %}

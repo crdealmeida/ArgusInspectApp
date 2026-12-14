@@ -1,0 +1,61 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Argus Inspect{% endblock %} · Argus Inspect</title>
+  <link rel="icon" href="{% static 'argus/img/favicon.ico' %}">
+  <link rel="stylesheet" href="{% static 'argus/vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'argus/vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'argus/css/argus.css' %}">
+</head>
+<body>
+{% block corpo %}
+<nav class="navbar navbar-expand-lg navbar-argus sticky-top">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{% url 'argus:painel' %}"><img src="{% static 'argus/img/logo-horizontal.png' %}" alt="Argus Inspect — Inspecione, revise e garanta"></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+      <span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="menu">
+      {% with u=request.resolver_match.url_name %}
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link {% if u == 'painel' %}active{% endif %}" href="{% url 'argus:painel' %}"><i class="bi bi-speedometer2"></i> Painel</a></li>
+        <li class="nav-item"><a class="nav-link {% if 'inspec' in u %}active{% endif %}" href="{% url 'argus:inspecoes' %}"><i class="bi bi-search"></i> Inspeções</a></li>
+        <li class="nav-item"><a class="nav-link {% if 'acao' in u %}active{% endif %}" href="{% url 'argus:acoes' %}"><i class="bi bi-list-task"></i> Ações</a></li>
+        <li class="nav-item"><a class="nav-link {% if 'teste' in u %}active{% endif %}" href="{% url 'argus:testes' %}"><i class="bi bi-clipboard-check"></i> Testes</a></li>
+        <li class="nav-item"><a class="nav-link {% if 'pacote' in u %}active{% endif %}" href="{% url 'argus:pacotes' %}"><i class="bi bi-box-seam"></i> Pacotes</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-folder2"></i> Cadastros</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'argus:projetos' %}"><i class="bi bi-folder2-open"></i> Projetos</a></li>
+            <li><a class="dropdown-item" href="{% url 'argus:modulos' %}"><i class="bi bi-boxes"></i> Módulos</a></li>
+            <li><a class="dropdown-item" href="{% url 'argus:analistas' %}"><i class="bi bi-people"></i> Analistas</a></li>
+          </ul>
+        </li>
+      </ul>
+      {% endwith %}
+      <ul class="navbar-nav">
+        {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-gear"></i> Administração</a></li>{% endif %}
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-circle"></i> {{ user.get_username }}</a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{% url 'password_change' %}"><i class="bi bi-key"></i> Trocar senha</a></li>
+            <li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right"></i> Sair</button></form></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<main class="container-fluid py-4 px-lg-4">
+  {% for m in messages %}
+  <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show" role="alert">
+    {{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button></div>
+  {% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+{% endblock %}
+<script src="{% static 'argus/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'argus/js/argus.js' %}"></script>
+</body>
+</html>

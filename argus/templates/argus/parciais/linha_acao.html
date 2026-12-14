@@ -1,0 +1,7 @@
+<tr>
+  <td><a class="link-linha" href="{% url 'argus:acao' a.pk %}">#{{ a.pk }}</a></td><td>{{ a.tipo }}</td><td>{{ a.analista|default:"—" }}</td>
+  <td><span class="status status-{{ a.status }}">{{ a.get_status_display }}</span>{% if a.em_atraso %} <span class="status atraso">Em atraso</span>{% endif %}</td>
+  <td class="text-end">{{ a.horas_previstas }}</td><td class="text-end">{{ a.horas_gastas }}</td>
+  <td>{{ a.data_inicio|date:"d/m/Y H:i"|default:"—" }}</td><td>{{ a.data_fim_prevista|date:"d/m/Y"|default:"—" }}</td>
+  <td>{{ a.data_conclusao|date:"d/m/Y H:i"|default:"—" }}</td>
+</tr>
