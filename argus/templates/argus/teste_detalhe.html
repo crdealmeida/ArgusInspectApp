@@ -10,7 +10,7 @@
   <div class="col-xl-8"><div class="card card-argus"><div class="card-body">
     <form method="post" novalidate>{% csrf_token %}
       {% include "argus/parciais/campos.html" %}
-      <div class="mt-4"><button class="btn-argus"><i class="bi bi-check2-circle"></i> Gravar dados do teste</button></div>
+      {% if pode_editar %}<div class="mt-4"><button class="btn-argus"><i class="bi bi-check2-circle"></i> Gravar dados do teste</button></div>{% endif %}
     </form></div></div></div>
   <div class="col-xl-4"><div class="card card-argus"><div class="card-header"><i class="bi bi-arrow-repeat"></i> Mudar status</div><div class="card-body">
     {% if form_transicao %}
@@ -19,6 +19,7 @@
         {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}</div>{% endfor %}
       <button class="btn-argus"><i class="bi bi-check2-circle"></i> Aplicar</button>
     </form>
+    {% elif not pode_editar %}<p class="text-secondary mb-0">Somente consulta para o seu nível de acesso.</p>
     {% else %}<p class="text-secondary mb-0">Status final.</p>{% endif %}
   </div></div></div>
 </div>

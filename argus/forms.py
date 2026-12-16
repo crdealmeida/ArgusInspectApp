@@ -32,7 +32,11 @@ HORAS = forms.NumberInput(attrs={"step": "0.5", "min": "0"})
 class AnalistaForm(EstiloBootstrap, forms.ModelForm):
     class Meta:
         model = Analista
-        fields = ["nome", "apelido", "id_funcional", "cargo", "horas_dia", "usuario", "ativo"]
+        fields = ["nome", "apelido", "id_funcional", "cargo", "horas_dia", "usuario", "nivel_acesso", "ativo"]
+        help_texts = {
+            "usuario": "Sem usuário vinculado, a pessoa só consulta inspeções e ações.",
+            "nivel_acesso": "1: tudo · 2: tudo menos o cadastro de analistas · 3: consulta e edita só os próprios registros.",
+        }
 
 
 class ModuloForm(EstiloBootstrap, forms.ModelForm):

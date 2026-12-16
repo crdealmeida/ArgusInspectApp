@@ -1,10 +1,10 @@
-{% extends "argus/base.html" %}
+{% extends "argus/base.html" %}{% load argus_tags %}
 {% block titulo %}Inspeções{% endblock %}
 {% block conteudo %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h4 titulo-secao mb-0">Inspeções</h1>
   <div class="d-flex gap-2">
-    <a class="btn-argus" href="{% url 'argus:inspecao_nova' %}"><i class="bi bi-zoom-in"></i> Nova inspeção</a>
+  {% if perfil|pode:"inspecao:incluir" %}  <a class="btn-argus" href="{% url 'argus:inspecao_nova' %}"><i class="bi bi-zoom-in"></i> Nova inspeção</a>{% endif %}
     <a class="btn-argus" href="{% querystring formato='csv' page=None %}"><i class="bi bi-filetype-csv"></i> Exportar CSV</a>
   </div>
 </div>
@@ -28,7 +28,7 @@
       <td>{{ l.analista|default:"—" }}</td><td>{{ l.testador|default:"—" }}</td>
       <td class="fw-semibold">{{ i.pacote.modulo_guia|default:"—" }}</td>
       <td><span class="status status-{{ i.status }}">{{ i.get_status_display }}</span></td>
-      <td>{% if i.pacote %}<a href="{% url 'argus:pacote' i.pacote.pk %}">{{ i.pacote.numero_requisicao }}</a>{% else %}—{% endif %}</td>
+      <td>{% if i.pacote %}{% if perfil|pode:"pacote" %}<a href="{% url 'argus:pacote' i.pacote.pk %}">{{ i.pacote.numero_requisicao }}</a>{% else %}{{ i.pacote.numero_requisicao }}{% endif %}{% else %}—{% endif %}</td>
       <td>{{ i.modulo.get_linguagem_display }}</td>
       <td>{{ l.acao_dev.data_inicio|date:"d/m/Y"|default:"" }}</td>
       <td>{{ t.data_finalizacao|date:"d/m/Y"|default:"" }}</td>

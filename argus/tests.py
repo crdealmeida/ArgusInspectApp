@@ -196,3 +196,95 @@ class TelasTestes(TestCase):
 
     def test_login_obrigatorio(self):
         self.assertEqual(self.client.get(reverse("argus:painel")).status_code, 302)
+
+
+class NiveisDeAcessoTestes(TestCase):
+    """Regras de acesso por nível do analista vinculado (argus/acesso.py)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("inicializar_argus", verbosity=0)
+        Usuario = get_user_model()
+        cls.admin = Usuario.objects.create_superuser("admin", "a@a.com", "senha-forte-123")
+        call_command("carregar_exemplo", verbosity=0)
+        cls.sem_vinculo = Usuario.objects.create_user("consulta", password="senha-forte-123")
+        cls.usuarios = {}
+        for nivel in (1, 2, 3):
+            u = Usuario.objects.create_user(f"nivel{nivel}", password="senha-forte-123")
+            cls.usuarios[nivel] = u
+        # Nível 3 é o analista Carlos dos dados de demonstração (dono de ações e testes).
+        cls.carlos = Analista.objects.get(nome="Carlos Almeida")
+        cls.carlos.usuario, cls.carlos.nivel_acesso = cls.usuarios[3], 3
+        cls.carlos.save()
+        for nivel in (1, 2):
+            Analista.objects.create(nome=f"Pessoa {nivel}", cargo="Analista", usuario=cls.usuarios[nivel], nivel_acesso=nivel)
+
+    def entrar(self, usuario):
+        self.client.force_login(usuario)
+
+    def abre(self, nome, *args):
+        return self.client.get(reverse(f"argus:{nome}", args=args)).status_code == 200
+
+    def test_sem_vinculo_so_consulta_inspecoes_e_acoes(self):
+        self.entrar(self.sem_vinculo)
+        resposta = self.client.get(reverse("argus:painel"))
+        self.assertTemplateUsed(resposta, "argus/painel_consulta.html")
+        self.assertTrue(self.abre("inspecoes") and self.abre("acoes") and self.abre("acao", Acao.objects.first().pk))
+        for nome in ("testes", "pacotes", "modulos", "projetos", "analistas", "acao_nova", "inspecao_nova"):
+            self.assertFalse(self.abre(nome), nome)
+        inspecao = Inspecao.objects.first()
+        self.client.post(reverse("argus:inspecao_revisar", args=[inspecao.pk]), {"status": "DISPONIVEL_HOMOLOGAR"})
+        inspecao.refresh_from_db()
+        self.assertEqual(inspecao.status, "EM_ANDAMENTO")
+
+    def test_nivel_1_tem_tudo(self):
+        self.entrar(self.usuarios[1])
+        for nome in ("analistas", "analista_novo", "acao_nova", "modulo_novo", "pacote_novo", "projeto_novo"):
+            self.assertTrue(self.abre(nome), nome)
+        self.assertTrue(self.abre("analista_editar", self.carlos.pk))
+
+    def test_nivel_2_sem_cadastro_de_analistas(self):
+        self.entrar(self.usuarios[2])
+        self.assertFalse(self.abre("analista_novo"))
+        self.assertFalse(self.abre("analista_editar", self.carlos.pk))
+        lista = self.client.get(reverse("argus:analistas"))
+        self.assertNotContains(lista, "ID funcional")
+        self.assertContains(lista, "Horas/dia")
+        for nome in ("acao_nova", "modulo_novo", "pacote_novo", "projeto_novo", "inspecao_nova"):
+            self.assertTrue(self.abre(nome), nome)
+
+    def test_nivel_3_edita_so_o_que_e_dele(self):
+        self.entrar(self.usuarios[3])
+        self.assertFalse(self.abre("acao_nova"))
+        self.assertTrue(self.abre("pacotes") and self.abre("projetos"))
+        minha = Acao.objects.filter(analista=self.carlos).first()
+        alheia = Acao.objects.exclude(analista=self.carlos).exclude(analista=None).first()
+        self.assertTrue(self.abre("acao_editar", minha.pk))
+        self.assertFalse(self.abre("acao_editar", alheia.pk))
+        self.assertTrue(self.abre("acao", alheia.pk))  # consulta continua liberada
+        # Reabrir a própria ação concluída: permitido; a de outro analista: negado.
+        self.client.post(reverse("argus:acao_status", args=[alheia.pk]), {"status": "EM_ANDAMENTO", "justificativa": "x"})
+        alheia.refresh_from_db()
+        self.assertEqual(alheia.status, Acao.Status.CONCLUIDO)
+        self.client.post(reverse("argus:acao_status", args=[minha.pk]), {"status": "EM_ANDAMENTO", "justificativa": "ajuste"})
+        minha.refresh_from_db()
+        self.assertEqual((minha.status, minha.analista), (Acao.Status.EM_ANDAMENTO, self.carlos))
+        # Teste de outro analista: abre para consulta, mas não grava.
+        teste_alheio = RegistroTeste.objects.exclude(analista=self.carlos).exclude(acao__analista=self.carlos).first()
+        self.assertTrue(self.abre("teste", teste_alheio.pk))
+        self.client.post(reverse("argus:teste", args=[teste_alheio.pk]), {"horas_planejadas": "9", "analista": teste_alheio.analista_id})
+        teste_alheio.refresh_from_db()
+        self.assertEqual(teste_alheio.horas_planejadas, Decimal("8"))
+        # Inspeção: só a dos módulos em que ele atuou.
+        minha_insp = Inspecao.objects.get(modulo__nome="SYS2583")
+        alheia_insp = Inspecao.objects.get(modulo__nome="RTXPC028")
+        self.assertTrue(self.abre("inspecao_editar", minha_insp.pk))
+        self.assertFalse(self.abre("inspecao_editar", alheia_insp.pk))
+        self.assertNotContains(self.client.get(reverse("argus:analistas")), "ID funcional")
+        self.assertFalse(self.abre("analista_novo"))
+
+    def test_analista_inativo_perde_o_nivel(self):
+        self.carlos.ativo = False
+        self.carlos.save()
+        self.entrar(self.usuarios[3])
+        self.assertFalse(self.abre("testes"))

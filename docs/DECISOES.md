@@ -86,10 +86,32 @@ veio da especificação: foi escolhida para manter a coerência e pode ser troca
 - Outras datas sem expediente podem ser incluídas em Administração › Feriados. A recarga
   (`python manage.py carregar_feriados --de 2027 --ate 2040`) não sobrescreve datas existentes.
 
-## 8. Acesso
-- Login obrigatório. Há três perfis (grupos): **Gestor** (tudo), **Analista** (opera ações, testes,
-  pacotes, inspeções e módulos) e **Consulta** (só leitura). Superusuário/staff acessa a Administração.
-- O vínculo analista ↔ usuário é opcional e exclusivo (1:1).
+## 8. Acesso (revisão de 16/12/2026)
+O acesso depende do **nível do analista vinculado ao usuário** do Django (campo "nível de acesso"
+no cadastro de analistas). Grupos do Django não são mais usados nas telas.
+
+| Situação | O que pode |
+|---|---|
+| Usuário sem vínculo com analista (ou analista inativo) | Só consultar inspeções e ações (listas, detalhes e exportação CSV), num painel próprio de consulta |
+| Nível 1 | Tudo: incluir, alterar e consultar em todas as telas, inclusive o cadastro de analistas |
+| Nível 2 | Tudo, exceto o cadastro de analistas: só lista os analistas com nome, cargo e horas/dia |
+| Nível 3 | Consulta tudo (analistas só com nome, cargo e horas/dia) e altera **somente** as inspeções, testes e ações vinculados a ele |
+
+- Vínculo no nível 3: a **ação** é dele quando ele é o analista responsável. Ação pendente sem
+  responsável também pode ser assumida por ele, e ao iniciar o responsável passa a ser ele mesmo.
+  O **teste** é dele quando ele é o responsável pelo teste ou pela ação TESTAR. A **inspeção** é dele
+  quando ele atuou em alguma ação (ou teste) daquele módulo no projeto. Alterar inclui mudar status.
+  O nível 3 não inclui registros.
+- Listas de ações e testes têm o filtro "Só os meus".
+- Superusuário do Django vale como nível 1, para ninguém ficar trancado fora do sistema.
+- Analistas existentes antes desta versão ficam com nível 3 (o mais restrito). Promova quem precisar.
+- **Decisão sobre o painel:** em vez de um sistema separado, o usuário sem vínculo usa as mesmas
+  telas de consulta, com menu reduzido (Painel, Inspeções, Ações), sem botões de edição e com um
+  painel inicial próprio que explica a restrição. Assim as listas não ficam duplicadas e as regras
+  valem num só lugar (`argus/acesso.py`). O bloqueio é feito no servidor, não só escondendo botões.
+- A exclusão de registros ainda não existe nas telas. Quando for criada, `acesso.py` já aplica a regra: o nível 1 exclui tudo, o nível 2 exclui tudo menos analistas, e o nível 3 e quem não tem vínculo não excluem.
+- A **Administração** do Django (sistemas, feriados, configuração e usuários) continua restrita
+  a usuários marcados como *membro da equipe* (staff) ou superusuário.
 
 ## 9. Técnica
 - Python 3.12+, Django 5.2 LTS, PostgreSQL (SQLite só para avaliação), Bootstrap 5.3 e

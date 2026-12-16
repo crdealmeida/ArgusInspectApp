@@ -174,6 +174,11 @@ class ComHistorico(models.Model):
 
 
 class Analista(Auditoria):
+    class NivelAcesso(models.IntegerChoices):
+        TOTAL = 1, "Nível 1 — acesso total"
+        SEM_CADASTRO_ANALISTAS = 2, "Nível 2 — total, exceto cadastro de analistas"
+        PROPRIOS_REGISTROS = 3, "Nível 3 — consulta e edita só os próprios registros"
+
     class HorasDia(models.IntegerChoices):
         H4 = 4, "4 h"
         H6 = 6, "6 h"
@@ -191,6 +196,9 @@ class Analista(Auditoria):
         settings.AUTH_USER_MODEL, verbose_name="usuário no Argus", null=True, blank=True,
         on_delete=models.SET_NULL, related_name="analista",
     )
+    # Só vale quando há usuário vinculado; sem vínculo o acesso é somente consulta.
+    nivel_acesso = models.PositiveSmallIntegerField("nível de acesso", choices=NivelAcesso.choices,
+                                                    default=NivelAcesso.PROPRIOS_REGISTROS)
     ativo = models.BooleanField(default=True)
 
     class Meta:

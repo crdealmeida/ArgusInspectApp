@@ -1,0 +1,33 @@
+{% extends "argus/base.html" %}
+{% comment %}Painel para usuários sem vínculo com analista: só consulta de inspeções e ações.{% endcomment %}
+{% block titulo %}Consulta{% endblock %}
+{% block conteudo %}
+<div class="alert alert-info d-flex align-items-center gap-2" role="status">
+  <i class="bi bi-info-circle"></i>
+  <div>Seu usuário não está vinculado a um analista, por isso o acesso é <strong>somente consulta</strong> de inspeções e ações.
+  Para ter mais acesso, peça a um usuário de nível 1 que vincule você no cadastro de analistas.</div>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a class="btn-argus" href="{% url 'argus:inspecoes' %}"><i class="bi bi-search"></i> Consultar inspeções</a>
+  <a class="btn-argus" href="{% url 'argus:acoes' %}"><i class="bi bi-list-task"></i> Consultar ações</a>
+  <a class="btn-argus" href="{% url 'argus:inspecoes' %}?formato=csv"><i class="bi bi-filetype-csv"></i> Exportar inspeções</a>
+</div>
+<div class="row g-4">
+  <div class="col-xl-6"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-search"></i> Inspeções por status</div>
+    <div class="card-body"><div class="row g-3">
+    {% for rotulo, n, codigo in inspecoes_status %}
+      <div class="col-6 col-md-4"><a class="text-decoration-none" href="{% url 'argus:inspecoes' %}?status={{ codigo }}">
+        <div class="painel-numero">{{ n }}</div><div class="small text-secondary">{{ rotulo }}</div></a></div>
+    {% endfor %}
+    </div></div></div></div>
+  <div class="col-xl-6"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-list-task"></i> Ações por status</div>
+    <div class="card-body"><div class="row g-3">
+    {% for rotulo, n, codigo in acoes_status %}
+      <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'argus:acoes' %}?status={{ codigo }}">
+        <div class="painel-numero">{{ n }}</div><div class="small text-secondary">{{ rotulo }}</div></a></div>
+    {% endfor %}
+      <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'argus:acoes' %}?atraso=1">
+        <div class="painel-numero text-danger">{{ total_atrasadas }}</div><div class="small text-secondary">Em atraso</div></a></div>
+    </div></div></div></div>
+</div>
+{% endblock %}

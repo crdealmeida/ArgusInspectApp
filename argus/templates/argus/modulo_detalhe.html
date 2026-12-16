@@ -1,12 +1,12 @@
-{% extends "argus/base.html" %}
+{% extends "argus/base.html" %}{% load argus_tags %}
 {% block titulo %}Módulo {{ object.nome }}{% endblock %}
 {% block conteudo %}
 {% with m=object %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h4 titulo-secao mb-0">Módulo {{ m.nome }}</h1>
   <div class="d-flex gap-2">
-    <a class="btn-argus" href="{% url 'argus:modulo_editar' m.pk %}"><i class="bi bi-pencil-square"></i> Editar</a>
-    <a class="btn-argus" href="{% url 'argus:acao_nova' %}?modulo={{ m.pk }}"><i class="bi bi-plus-circle"></i> Registrar ação</a>
+    {% if pode_editar %}<a class="btn-argus" href="{% url 'argus:modulo_editar' m.pk %}"><i class="bi bi-pencil-square"></i> Editar</a>{% endif %}
+    {% if perfil|pode:"acao:incluir" %}<a class="btn-argus" href="{% url 'argus:acao_nova' %}?modulo={{ m.pk }}"><i class="bi bi-plus-circle"></i> Registrar ação</a>{% endif %}
   </div>
 </div>
 <div class="card card-argus mb-4"><div class="card-body"><dl class="row dl-argus mb-0">

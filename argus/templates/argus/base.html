@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static argus_tags %}<!DOCTYPE html>
 <html lang="pt-BR" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
@@ -22,16 +22,16 @@
         <li class="nav-item"><a class="nav-link {% if u == 'painel' %}active{% endif %}" href="{% url 'argus:painel' %}"><i class="bi bi-speedometer2"></i> Painel</a></li>
         <li class="nav-item"><a class="nav-link {% if 'inspec' in u %}active{% endif %}" href="{% url 'argus:inspecoes' %}"><i class="bi bi-search"></i> Inspeções</a></li>
         <li class="nav-item"><a class="nav-link {% if 'acao' in u %}active{% endif %}" href="{% url 'argus:acoes' %}"><i class="bi bi-list-task"></i> Ações</a></li>
-        <li class="nav-item"><a class="nav-link {% if 'teste' in u %}active{% endif %}" href="{% url 'argus:testes' %}"><i class="bi bi-clipboard-check"></i> Testes</a></li>
-        <li class="nav-item"><a class="nav-link {% if 'pacote' in u %}active{% endif %}" href="{% url 'argus:pacotes' %}"><i class="bi bi-box-seam"></i> Pacotes</a></li>
-        <li class="nav-item dropdown">
+        {% if perfil|pode:"teste" %}<li class="nav-item"><a class="nav-link {% if 'teste' in u %}active{% endif %}" href="{% url 'argus:testes' %}"><i class="bi bi-clipboard-check"></i> Testes</a></li>{% endif %}
+        {% if perfil|pode:"pacote" %}<li class="nav-item"><a class="nav-link {% if 'pacote' in u %}active{% endif %}" href="{% url 'argus:pacotes' %}"><i class="bi bi-box-seam"></i> Pacotes</a></li>{% endif %}
+        {% if perfil|pode:"projeto" %}<li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-folder2"></i> Cadastros</a>
           <ul class="dropdown-menu">
             <li><a class="dropdown-item" href="{% url 'argus:projetos' %}"><i class="bi bi-folder2-open"></i> Projetos</a></li>
             <li><a class="dropdown-item" href="{% url 'argus:modulos' %}"><i class="bi bi-boxes"></i> Módulos</a></li>
             <li><a class="dropdown-item" href="{% url 'argus:analistas' %}"><i class="bi bi-people"></i> Analistas</a></li>
           </ul>
-        </li>
+        </li>{% endif %}
       </ul>
       {% endwith %}
       <ul class="navbar-nav">
@@ -39,6 +39,8 @@
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-circle"></i> {{ user.get_username }}</a>
           <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-secondary">{{ perfil.rotulo }}{% if perfil.analista %}<br>Analista: {{ perfil.analista }}{% endif %}</span></li>
+            <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="{% url 'password_change' %}"><i class="bi bi-key"></i> Trocar senha</a></li>
             <li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right"></i> Sair</button></form></li>
           </ul>

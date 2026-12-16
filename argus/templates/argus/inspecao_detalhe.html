@@ -1,35 +1,35 @@
-{% extends "argus/base.html" %}
+{% extends "argus/base.html" %}{% load argus_tags %}
 {% block titulo %}Inspeção {{ object.modulo }}{% endblock %}
 {% block conteudo %}
 {% with i=object t=linha.teste %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h4 titulo-secao mb-0">Inspeção — {{ i.modulo }} <span class="status status-{{ i.status }} align-middle">{{ i.get_status_display }}</span></h1>
   <div class="d-flex gap-2">
-    <a class="btn-argus" href="{% url 'argus:inspecao_editar' i.pk %}"><i class="bi bi-pencil-square"></i> Editar inspeção</a>
-    <a class="btn-argus" href="{% url 'argus:acao_nova' %}?projeto={{ i.projeto_id }}&modulo={{ i.modulo_id }}"><i class="bi bi-plus-circle"></i> Registrar ação</a>
+    {% if pode_editar %}<a class="btn-argus" href="{% url 'argus:inspecao_editar' i.pk %}"><i class="bi bi-pencil-square"></i> Editar inspeção</a>{% endif %}
+    {% if perfil|pode:"acao:incluir" %}<a class="btn-argus" href="{% url 'argus:acao_nova' %}?projeto={{ i.projeto_id }}&modulo={{ i.modulo_id }}"><i class="bi bi-plus-circle"></i> Registrar ação</a>{% endif %}
   </div>
 </div>
 <div class="row g-4">
   <div class="col-lg-8"><div class="card card-argus h-100"><div class="card-body">
     <dl class="row dl-argus mb-0">
-      <dt class="col-sm-4">Projeto</dt><dd class="col-sm-8"><a href="{% url 'argus:projeto' i.projeto_id %}">{{ i.projeto }}</a></dd>
-      <dt class="col-sm-4">Módulo</dt><dd class="col-sm-8"><a href="{% url 'argus:modulo' i.modulo_id %}">{{ i.modulo }}</a> — {{ i.modulo.titulo }} ({{ i.modulo.get_linguagem_display }})</dd>
-      <dt class="col-sm-4">Pacote</dt><dd class="col-sm-8">{% if i.pacote %}<a href="{% url 'argus:pacote' i.pacote_id %}">{{ i.pacote }}</a> <span class="status status-{{ i.pacote.status }}">{{ i.pacote.get_status_display }}</span>{% else %}—{% endif %}</dd>
+      <dt class="col-sm-4">Projeto</dt><dd class="col-sm-8">{% if perfil|pode:"projeto" %}<a href="{% url 'argus:projeto' i.projeto_id %}">{{ i.projeto }}</a>{% else %}{{ i.projeto }}{% endif %}</dd>
+      <dt class="col-sm-4">Módulo</dt><dd class="col-sm-8">{% if perfil|pode:"modulo" %}<a href="{% url 'argus:modulo' i.modulo_id %}">{{ i.modulo }}</a>{% else %}{{ i.modulo }}{% endif %} — {{ i.modulo.titulo }} ({{ i.modulo.get_linguagem_display }})</dd>
+      <dt class="col-sm-4">Pacote</dt><dd class="col-sm-8">{% if i.pacote %}{% if perfil|pode:"pacote" %}<a href="{% url 'argus:pacote' i.pacote_id %}">{{ i.pacote }}</a>{% else %}{{ i.pacote }}{% endif %} <span class="status status-{{ i.pacote.status }}">{{ i.pacote.get_status_display }}</span>{% else %}—{% endif %}</dd>
       <dt class="col-sm-4">Analista (desenvolvimento)</dt><dd class="col-sm-8">{{ linha.analista|default:"—" }}</dd>
       <dt class="col-sm-4">Testador</dt><dd class="col-sm-8">{{ linha.testador|default:"—" }}</dd>
       <dt class="col-sm-4">Teste</dt><dd class="col-sm-8">{% if t %}<span class="indicador {{ linha.indicador }}"></span>
         cobertura total {{ t.cobertura_total|default_if_none:"—" }}% · novo {{ t.cobertura_nova|default_if_none:"—" }}% · pré-existente {{ t.cobertura_preexistente|default_if_none:"—" }}% ·
         scripts {{ t.scripts_ok|default_if_none:"—" }}/{{ t.scripts_codificados|default_if_none:"—" }}
         {% if t.pendencia %}· <span class="text-warning">pendência: {{ t.descricao_pendencia }}</span>{% endif %}
-        · <a href="{% url 'argus:teste' t.pk %}">abrir teste</a>{% else %}Sem ação TESTAR registrada.{% endif %}</dd>
+        {% if perfil|pode:"teste" %}· <a href="{% url 'argus:teste' t.pk %}">abrir teste</a>{% endif %}{% else %}Sem ação TESTAR registrada.{% endif %}</dd>
       <dt class="col-sm-4">Observações</dt><dd class="col-sm-8">{{ i.observacao|linebreaksbr|default:"—" }}</dd>
     </dl></div></div></div>
-  <div class="col-lg-4"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-file-earmark-check"></i> Revisar inspeção</div><div class="card-body">
+  {% if pode_editar %}<div class="col-lg-4"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-file-earmark-check"></i> Revisar inspeção</div><div class="card-body">
     <form method="post" action="{% url 'argus:inspecao_revisar' i.pk %}">{% csrf_token %}
       {% for campo in form_revisar %}<div class="mb-3"><label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
         {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}</div>{% endfor %}
       <button class="btn-argus"><i class="bi bi-shield-check"></i> Gravar revisão</button>
-    </form></div></div></div>
+    </form></div></div></div>{% endif %}
 </div>
 <div class="card card-argus mt-4"><div class="card-header"><i class="bi bi-list-task"></i> Ações do módulo neste projeto</div>
 <div class="table-responsive"><table class="table table-argus table-sm mb-0">

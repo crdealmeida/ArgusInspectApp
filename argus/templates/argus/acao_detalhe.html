@@ -6,14 +6,14 @@
   <h1 class="h4 titulo-secao mb-0">Ação #{{ a.pk }} — {{ a.tipo }} {{ a.modulo }}
     <span class="status status-{{ a.status }} align-middle">{{ a.get_status_display }}</span>{% if a.em_atraso %} <span class="status atraso align-middle">Em atraso</span>{% endif %}</h1>
   <div class="d-flex gap-2">
-    {% if a.editavel %}<a class="btn-argus" href="{% url 'argus:acao_editar' a.pk %}"><i class="bi bi-pencil-square"></i> Editar</a>{% endif %}
-    {% if teste %}<a class="btn-argus" href="{% url 'argus:teste' teste.pk %}"><i class="bi bi-clipboard-check"></i> Registro de teste</a>{% endif %}
+    {% if a.editavel and pode_editar %}<a class="btn-argus" href="{% url 'argus:acao_editar' a.pk %}"><i class="bi bi-pencil-square"></i> Editar</a>{% endif %}
+    {% if teste and perfil|pode:"teste" %}<a class="btn-argus" href="{% url 'argus:teste' teste.pk %}"><i class="bi bi-clipboard-check"></i> Registro de teste</a>{% endif %}
   </div>
 </div>
 <div class="row g-4">
   <div class="col-lg-7"><div class="card card-argus h-100"><div class="card-body"><dl class="row dl-argus mb-0">
-    <dt class="col-sm-4">Projeto</dt><dd class="col-sm-8"><a href="{% url 'argus:projeto' a.projeto_id %}">{{ a.projeto }}</a></dd>
-    <dt class="col-sm-4">Módulo</dt><dd class="col-sm-8"><a href="{% url 'argus:modulo' a.modulo_id %}">{{ a.modulo }}</a> — {{ a.modulo.titulo }}</dd>
+    <dt class="col-sm-4">Projeto</dt><dd class="col-sm-8">{% if perfil|pode:"projeto" %}<a href="{% url 'argus:projeto' a.projeto_id %}">{{ a.projeto }}</a>{% else %}{{ a.projeto }}{% endif %}</dd>
+    <dt class="col-sm-4">Módulo</dt><dd class="col-sm-8">{% if perfil|pode:"modulo" %}<a href="{% url 'argus:modulo' a.modulo_id %}">{{ a.modulo }}</a>{% else %}{{ a.modulo }}{% endif %} — {{ a.modulo.titulo }}</dd>
     <dt class="col-sm-4">O que deve ser feito</dt><dd class="col-sm-8">{{ a.descricao|linebreaksbr|default:"—" }}</dd>
     <dt class="col-sm-4">Analista</dt><dd class="col-sm-8">{{ a.analista|default:"—" }}{% if a.horas_dia_analista %} ({{ a.horas_dia_analista }} h/dia no timebox){% endif %}</dd>
     <dt class="col-sm-4">Horas previstas / gastas / saldo</dt><dd class="col-sm-8">{{ a.horas_previstas }} / {{ a.horas_gastas }} / {{ a.saldo_horas }}</dd>
@@ -29,6 +29,7 @@
         {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}{{ campo.errors }}</div>{% endfor %}
       <button class="btn-argus"><i class="bi bi-check2-circle"></i> Aplicar</button>
     </form>
+    {% elif not pode_editar %}<p class="text-secondary mb-0">Somente consulta para o seu nível de acesso.</p>
     {% else %}<p class="text-secondary mb-0">Status final: não há transições disponíveis.</p>{% endif %}
   </div></div></div>
 </div>

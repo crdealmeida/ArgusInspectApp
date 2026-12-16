@@ -4,7 +4,7 @@
 {% with p=object %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h4 titulo-secao mb-0">Pacote {{ p.numero_requisicao }} <span class="status status-{{ p.status }} align-middle">{{ p.get_status_display }}</span></h1>
-  <a class="btn-argus" href="{% url 'argus:pacote_editar' p.pk %}"><i class="bi bi-pencil-square"></i> Editar pacote</a>
+  {% if pode_editar %}<a class="btn-argus" href="{% url 'argus:pacote_editar' p.pk %}"><i class="bi bi-pencil-square"></i> Editar pacote</a>{% endif %}
 </div>
 <div class="row g-4">
   <div class="col-lg-8"><div class="card card-argus h-100"><div class="card-body"><dl class="row dl-argus mb-0">
@@ -15,7 +15,7 @@
     <dt class="col-sm-4">Incluído por</dt><dd class="col-sm-8">{{ p.criado_por|default:"—" }} em {{ p.criado_em|date:"d/m/Y H:i" }}</dd>
   </dl></div></div></div>
   <div class="col-lg-4"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-arrow-repeat"></i> Mudar status</div><div class="card-body">
-    {% if form_transicao %}<form method="post" action="{% url 'argus:pacote_status' p.pk %}">{% csrf_token %}
+    {% if form_transicao and pode_editar %}<form method="post" action="{% url 'argus:pacote_status' p.pk %}">{% csrf_token %}
       {% for campo in form_transicao %}<div class="mb-3"><label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}</div>{% endfor %}
       <button class="btn-argus"><i class="bi bi-check2-circle"></i> Aplicar</button></form>{% endif %}
   </div></div></div>

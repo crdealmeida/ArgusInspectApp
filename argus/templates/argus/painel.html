@@ -1,12 +1,14 @@
-{% extends "argus/base.html" %}
+{% extends "argus/base.html" %}{% load argus_tags %}
 {% block titulo %}Painel{% endblock %}
 {% block conteudo %}
 <div class="d-flex flex-wrap gap-2 mb-4">
-  <a class="btn-argus" href="{% url 'argus:inspecao_nova' %}"><i class="bi bi-zoom-in"></i> Nova inspeção</a>
-  <a class="btn-argus" href="{% url 'argus:acao_nova' %}"><i class="bi bi-plus-circle"></i> Registrar ação</a>
-  <a class="btn-argus" href="{% url 'argus:modulo_novo' %}"><i class="bi bi-box-seam"></i> Incluir módulo</a>
-  <a class="btn-argus" href="{% url 'argus:pacote_novo' %}"><i class="bi bi-boxes"></i> Novo pacote</a>
-  <a class="btn-argus" href="{% url 'argus:projeto_novo' %}"><i class="bi bi-folder-plus"></i> Novo projeto</a>
+  {% if perfil|pode:"inspecao:incluir" %}<a class="btn-argus" href="{% url 'argus:inspecao_nova' %}"><i class="bi bi-zoom-in"></i> Nova inspeção</a>{% endif %}
+  {% if perfil|pode:"acao:incluir" %}<a class="btn-argus" href="{% url 'argus:acao_nova' %}"><i class="bi bi-plus-circle"></i> Registrar ação</a>{% endif %}
+  {% if perfil|pode:"modulo:incluir" %}<a class="btn-argus" href="{% url 'argus:modulo_novo' %}"><i class="bi bi-box-seam"></i> Incluir módulo</a>{% endif %}
+  {% if perfil|pode:"pacote:incluir" %}<a class="btn-argus" href="{% url 'argus:pacote_novo' %}"><i class="bi bi-boxes"></i> Novo pacote</a>{% endif %}
+  {% if perfil|pode:"projeto:incluir" %}<a class="btn-argus" href="{% url 'argus:projeto_novo' %}"><i class="bi bi-folder-plus"></i> Novo projeto</a>{% endif %}
+  {% if perfil.nivel == 3 %}<a class="btn-argus" href="{% url 'argus:acoes' %}?meus=1"><i class="bi bi-person-check"></i> Minhas ações</a>
+  <a class="btn-argus" href="{% url 'argus:testes' %}?meus=1"><i class="bi bi-clipboard-check"></i> Meus testes</a>{% endif %}
 </div>
 <div class="row g-4">
   <div class="col-xl-6"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-list-task"></i> Ações por status</div>

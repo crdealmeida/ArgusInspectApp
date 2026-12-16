@@ -8,8 +8,8 @@ import csv
 from collections import Counter
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.core.exceptions import ValidationError
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
@@ -20,6 +20,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from argus import forms
+from argus.acesso import ALTERAR, EXCLUIR, INCLUIR, VER, perfil_da_requisicao  # noqa: F401
 from argus.models import (
     Acao, Analista, Configuracao, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
 )
@@ -28,16 +29,50 @@ from argus.servicos import status as servico
 POR_PAGINA = 50
 
 
-class Acesso(LoginRequiredMixin, PermissionRequiredMixin):
-    """Exige login e a permissão do perfil; usuário logado sem permissão recebe 403."""
+class Acesso(LoginRequiredMixin):
+    """Exige login e o nível de acesso do analista vinculado (regras em argus/acesso.py).
 
-    raise_exception = False
+    Views de edição de um registro também checam o vínculo do registro (nível 3).
+    """
 
-    def handle_no_permission(self):
-        if self.request.user.is_authenticated:
-            messages.error(self.request, "Seu perfil não permite esta operação.")
-            return redirect("argus:painel")
-        return super().handle_no_permission()
+    recurso = ""
+    operacao = VER
+
+    @property
+    def perfil(self):
+        return perfil_da_requisicao(self.request)
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not self.perfil.pode(self.recurso, self.operacao):
+            return self.negar()
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except PermissionDenied:
+            return self.negar()
+
+    def negar(self):
+        messages.error(self.request, "Seu nível de acesso não permite esta operação.")
+        return redirect("argus:painel")
+
+    def checar_edicao(self, objeto):
+        if not self.perfil.pode_editar(self.recurso, objeto):
+            raise PermissionDenied
+
+    def get_object(self, queryset=None):
+        objeto = super().get_object(queryset)
+        if self.operacao == ALTERAR:
+            self.checar_edicao(objeto)
+        return objeto
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        objeto = getattr(self, "object", None)
+        if objeto is not None and objeto.pk and self.recurso:
+            # Templates usam para mostrar/ocultar botões e formulários de edição do registro.
+            contexto["pode_editar"] = self.perfil.pode_editar(self.recurso, objeto)
+        return contexto
 
 
 class CriacaoComAutor(Acesso, CreateView):
@@ -85,6 +120,12 @@ def _executar(request, funcao, *args, **kwargs):
 class PainelView(LoginRequiredMixin, TemplateView):
     template_name = "argus/painel.html"
 
+    def get_template_names(self):
+        # Sem vínculo com analista: painel enxuto só com o que ele pode consultar.
+        if perfil_da_requisicao(self.request).sem_vinculo:
+            return ["argus/painel_consulta.html"]
+        return [self.template_name]
+
     def get_context_data(self, **kwargs):
         hoje = timezone.localdate()
         acoes_ativas = Acao.objects.filter(status__in=[Acao.Status.EM_ANDAMENTO, Acao.Status.BLOQUEADO])
@@ -109,7 +150,7 @@ class PainelView(LoginRequiredMixin, TemplateView):
 
 
 class AnalistaLista(Acesso, ListView):
-    permission_required = "argus.view_analista"
+    recurso, operacao = "analista", VER
     model = Analista
     template_name = "argus/analista_lista.html"
     paginate_by = POR_PAGINA
@@ -117,12 +158,16 @@ class AnalistaLista(Acesso, ListView):
     def get_queryset(self):
         qs = Analista.objects.select_related("usuario")
         if termo := self.request.GET.get("q", "").strip():
-            qs = qs.filter(Q(nome__icontains=termo) | Q(apelido__icontains=termo) | Q(id_funcional__icontains=termo))
+            # Fora do nível 1 a busca é só por nome, para não expor dados restritos do cadastro.
+            filtro = Q(nome__icontains=termo)
+            if self.perfil.pode("analista", ALTERAR):
+                filtro |= Q(apelido__icontains=termo) | Q(id_funcional__icontains=termo)
+            qs = qs.filter(filtro)
         return qs
 
 
 class AnalistaNovo(CriacaoComAutor):
-    permission_required = "argus.add_analista"
+    recurso, operacao = "analista", INCLUIR
     model, form_class, titulo = Analista, forms.AnalistaForm, "Novo analista"
 
     def get_success_url(self):
@@ -130,7 +175,7 @@ class AnalistaNovo(CriacaoComAutor):
 
 
 class AnalistaEditar(EdicaoSimples):
-    permission_required = "argus.change_analista"
+    recurso, operacao = "analista", ALTERAR
     model, form_class, titulo = Analista, forms.AnalistaForm, "Editar analista"
 
     def get_success_url(self):
@@ -138,7 +183,7 @@ class AnalistaEditar(EdicaoSimples):
 
 
 class ModuloLista(Acesso, ListView):
-    permission_required = "argus.view_modulo"
+    recurso, operacao = "modulo", VER
     model = Modulo
     template_name = "argus/modulo_lista.html"
     paginate_by = POR_PAGINA
@@ -159,7 +204,7 @@ class ModuloLista(Acesso, ListView):
 
 
 class ModuloNovo(CriacaoComAutor):
-    permission_required = "argus.add_modulo"
+    recurso, operacao = "modulo", INCLUIR
     model, form_class, titulo = Modulo, forms.ModuloForm, "Incluir módulo"
 
     def get_success_url(self):
@@ -167,7 +212,7 @@ class ModuloNovo(CriacaoComAutor):
 
 
 class ModuloEditar(EdicaoSimples):
-    permission_required = "argus.change_modulo"
+    recurso, operacao = "modulo", ALTERAR
     model, form_class, titulo = Modulo, forms.ModuloForm, "Editar módulo"
 
     def get_success_url(self):
@@ -175,7 +220,7 @@ class ModuloEditar(EdicaoSimples):
 
 
 class ModuloDetalhe(Acesso, DetailView):
-    permission_required = "argus.view_modulo"
+    recurso, operacao = "modulo", VER
     model = Modulo
     template_name = "argus/modulo_detalhe.html"
 
@@ -191,7 +236,7 @@ class ModuloDetalhe(Acesso, DetailView):
 
 
 class ProjetoLista(Acesso, ListView):
-    permission_required = "argus.view_projeto"
+    recurso, operacao = "projeto", VER
     model = Projeto
     template_name = "argus/projeto_lista.html"
     paginate_by = POR_PAGINA
@@ -210,7 +255,7 @@ class ProjetoLista(Acesso, ListView):
 
 
 class ProjetoNovo(CriacaoComAutor):
-    permission_required = "argus.add_projeto"
+    recurso, operacao = "projeto", INCLUIR
     model, form_class, titulo = Projeto, forms.ProjetoForm, "Novo projeto"
 
     def form_valid(self, form):
@@ -223,7 +268,7 @@ class ProjetoNovo(CriacaoComAutor):
 
 
 class ProjetoEditar(EdicaoSimples):
-    permission_required = "argus.change_projeto"
+    recurso, operacao = "projeto", ALTERAR
     model, form_class, titulo = Projeto, forms.ProjetoForm, "Editar projeto"
 
     def get_success_url(self):
@@ -231,7 +276,7 @@ class ProjetoEditar(EdicaoSimples):
 
 
 class ProjetoDetalhe(Acesso, DetailView):
-    permission_required = "argus.view_projeto"
+    recurso, operacao = "projeto", VER
     model = Projeto
     template_name = "argus/projeto_detalhe.html"
 
@@ -245,10 +290,11 @@ class ProjetoDetalhe(Acesso, DetailView):
 
 
 class ProjetoStatus(Acesso, View):
-    permission_required = "argus.change_projeto"
+    recurso, operacao = "projeto", ALTERAR
 
     def post(self, request, pk):
         projeto = get_object_or_404(Projeto, pk=pk)
+        self.checar_edicao(projeto)
         form = forms.StatusProjetoForm(request.POST)
         if form.is_valid():
             d = form.cleaned_data
@@ -266,7 +312,7 @@ def _acoes_anotadas():
 
 
 class AcaoLista(Acesso, ListView):
-    permission_required = "argus.view_acao"
+    recurso, operacao = "acao", VER
     model = Acao
     template_name = "argus/acao_lista.html"
     paginate_by = POR_PAGINA
@@ -279,6 +325,8 @@ class AcaoLista(Acesso, ListView):
         for campo in ("status", "projeto", "analista", "tipo"):
             if g.get(campo):
                 qs = qs.filter(**{f"{campo}_id" if campo != "status" else "status": g[campo]})
+        if g.get("meus"):
+            qs = qs.filter(self.perfil.filtro_proprios("acao"))
         if g.get("atraso"):
             qs = qs.filter(status__in=[Acao.Status.EM_ANDAMENTO, Acao.Status.BLOQUEADO],
                            data_fim_prevista__lt=timezone.localdate())
@@ -292,7 +340,7 @@ class AcaoLista(Acesso, ListView):
 
 
 class AcaoNova(Acesso, CreateView):
-    permission_required = "argus.add_acao"
+    recurso, operacao = "acao", INCLUIR
     model, form_class = Acao, forms.AcaoForm
     template_name = "argus/form.html"
 
@@ -310,7 +358,7 @@ class AcaoNova(Acesso, CreateView):
 
 
 class AcaoEditar(EdicaoSimples):
-    permission_required = "argus.change_acao"
+    recurso, operacao = "acao", ALTERAR
     model, form_class, titulo = Acao, forms.AcaoForm, "Editar ação"
 
     @transaction.atomic
@@ -323,7 +371,7 @@ class AcaoEditar(EdicaoSimples):
 
 
 class AcaoDetalhe(Acesso, DetailView):
-    permission_required = "argus.view_acao"
+    recurso, operacao = "acao", VER
     template_name = "argus/acao_detalhe.html"
 
     def get_queryset(self):
@@ -331,8 +379,13 @@ class AcaoDetalhe(Acesso, DetailView):
 
     def get_context_data(self, **kwargs):
         acao = self.object
+        form_transicao = None
+        if servico.destinos_acao(acao) and self.perfil.pode_editar("acao", acao):
+            form_transicao = forms.TransicaoAcaoForm(acao, initial={"analista": acao.analista_id})
+            if self.perfil.nivel == 3:
+                del form_transicao.fields["analista"]  # o responsável será ele mesmo
         return super().get_context_data(
-            form_transicao=forms.TransicaoAcaoForm(acao, initial={"analista": acao.analista_id}) if servico.destinos_acao(acao) else None,
+            form_transicao=form_transicao,
             apontamentos=acao.apontamentos.select_related("analista", "registrado_por"),
             teste=getattr(acao, "registro_teste", None) if acao.tipo.e_teste else None,
             **kwargs,
@@ -340,15 +393,20 @@ class AcaoDetalhe(Acesso, DetailView):
 
 
 class AcaoTransicao(Acesso, View):
-    permission_required = "argus.change_acao"
+    recurso, operacao = "acao", ALTERAR
 
     def post(self, request, pk):
         acao = get_object_or_404(Acao, pk=pk)
+        self.checar_edicao(acao)
         form = forms.TransicaoAcaoForm(acao, request.POST)
         if form.is_valid():
             d = form.cleaned_data
+            analista = d["analista"]
+            if self.perfil.nivel == 3:
+                # Nível 3 só atua em nome próprio: ao iniciar/retomar, o responsável é ele mesmo.
+                analista = self.perfil.analista if d["status"] == Acao.Status.EM_ANDAMENTO else None
             _executar(request, servico.alterar_status_acao, acao, d["status"], request.user,
-                      justificativa=d["justificativa"], horas=d["horas"], analista=d["analista"])
+                      justificativa=d["justificativa"], horas=d["horas"], analista=analista)
         else:
             messages.error(request, "Verifique os dados da mudança de status.")
         return redirect("argus:acao", pk=pk)
@@ -358,7 +416,7 @@ class AcaoTransicao(Acesso, View):
 
 
 class TesteLista(Acesso, ListView):
-    permission_required = "argus.view_registroteste"
+    recurso, operacao = "teste", VER
     model = RegistroTeste
     template_name = "argus/teste_lista.html"
     paginate_by = POR_PAGINA
@@ -366,6 +424,8 @@ class TesteLista(Acesso, ListView):
     def get_queryset(self):
         qs = RegistroTeste.objects.select_related("acao__modulo", "acao__projeto", "analista")
         g = self.request.GET
+        if g.get("meus"):
+            qs = qs.filter(self.perfil.filtro_proprios("teste"))
         if termo := g.get("q", "").strip():
             qs = qs.filter(acao__modulo__nome__icontains=termo)
         if g.get("status"):
@@ -377,14 +437,28 @@ class TesteLista(Acesso, ListView):
 
 
 class TesteEditar(Acesso, UpdateView):
-    permission_required = "argus.change_registroteste"
+    """Detalhe do teste: todos que consultam veem; só quem pode editar grava (POST)."""
+
+    recurso, operacao = "teste", VER
     model, form_class = RegistroTeste, forms.RegistroTesteForm
     template_name = "argus/teste_detalhe.html"
 
+    def post(self, request, *args, **kwargs):
+        self.checar_edicao(self.get_object())
+        return super().post(request, *args, **kwargs)
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if not self.perfil.pode_editar("teste", self.object):
+            for campo in form.fields.values():
+                campo.disabled = True
+        return form
+
     def get_context_data(self, **kwargs):
         teste = self.object
+        editar = self.perfil.pode_editar("teste", teste)
         return super().get_context_data(
-            form_transicao=forms.TransicaoTesteForm(teste) if servico.destinos_teste(teste) else None, **kwargs)
+            form_transicao=forms.TransicaoTesteForm(teste) if servico.destinos_teste(teste) and editar else None, **kwargs)
 
     def form_valid(self, form):
         messages.success(self.request, "Registro de teste atualizado.")
@@ -395,10 +469,11 @@ class TesteEditar(Acesso, UpdateView):
 
 
 class TesteTransicao(Acesso, View):
-    permission_required = "argus.change_registroteste"
+    recurso, operacao = "teste", ALTERAR
 
     def post(self, request, pk):
         teste = get_object_or_404(RegistroTeste, pk=pk)
+        self.checar_edicao(teste)
         form = forms.TransicaoTesteForm(teste, request.POST)
         if form.is_valid():
             d = form.cleaned_data
@@ -411,7 +486,7 @@ class TesteTransicao(Acesso, View):
 
 
 class PacoteLista(Acesso, ListView):
-    permission_required = "argus.view_pacote"
+    recurso, operacao = "pacote", VER
     model = Pacote
     template_name = "argus/pacote_lista.html"
     paginate_by = POR_PAGINA
@@ -430,7 +505,7 @@ class PacoteLista(Acesso, ListView):
 
 
 class PacoteNovo(CriacaoComAutor):
-    permission_required = "argus.add_pacote"
+    recurso, operacao = "pacote", INCLUIR
     model, form_class, titulo = Pacote, forms.PacoteForm, "Novo pacote"
 
     def form_valid(self, form):
@@ -443,7 +518,7 @@ class PacoteNovo(CriacaoComAutor):
 
 
 class PacoteEditar(EdicaoSimples):
-    permission_required = "argus.change_pacote"
+    recurso, operacao = "pacote", ALTERAR
     model, form_class, titulo = Pacote, forms.PacoteForm, "Editar pacote"
 
     def get_success_url(self):
@@ -451,7 +526,7 @@ class PacoteEditar(EdicaoSimples):
 
 
 class PacoteDetalhe(Acesso, DetailView):
-    permission_required = "argus.view_pacote"
+    recurso, operacao = "pacote", VER
     model = Pacote
     template_name = "argus/pacote_detalhe.html"
 
@@ -465,10 +540,11 @@ class PacoteDetalhe(Acesso, DetailView):
 
 
 class PacoteTransicao(Acesso, View):
-    permission_required = "argus.change_pacote"
+    recurso, operacao = "pacote", ALTERAR
 
     def post(self, request, pk):
         pacote = get_object_or_404(Pacote, pk=pk)
+        self.checar_edicao(pacote)
         form = forms.TransicaoPacoteForm(pacote, request.POST)
         if form.is_valid():
             _executar(request, servico.alterar_status_pacote, pacote, form.cleaned_data["status"],
@@ -494,7 +570,7 @@ def montar_linha(inspecao, config):
 
 
 class InspecaoLista(Acesso, ListView):
-    permission_required = "argus.view_inspecao"
+    recurso, operacao = "inspecao", VER
     model = Inspecao
     template_name = "argus/inspecao_lista.html"
     paginate_by = POR_PAGINA
@@ -555,7 +631,7 @@ class InspecaoLista(Acesso, ListView):
 
 
 class InspecaoNova(CriacaoComAutor):
-    permission_required = "argus.add_inspecao"
+    recurso, operacao = "inspecao", INCLUIR
     model, form_class, titulo = Inspecao, forms.InspecaoForm, "Nova inspeção"
 
     def get_initial(self):
@@ -571,7 +647,7 @@ class InspecaoNova(CriacaoComAutor):
 
 
 class InspecaoEditar(EdicaoSimples):
-    permission_required = "argus.change_inspecao"
+    recurso, operacao = "inspecao", ALTERAR
     model, form_class, titulo = Inspecao, forms.InspecaoForm, "Editar inspeção"
 
     def get_success_url(self):
@@ -579,7 +655,7 @@ class InspecaoEditar(EdicaoSimples):
 
 
 class InspecaoDetalhe(Acesso, DetailView):
-    permission_required = "argus.view_inspecao"
+    recurso, operacao = "inspecao", VER
     model = Inspecao
     template_name = "argus/inspecao_detalhe.html"
 
@@ -592,10 +668,11 @@ class InspecaoDetalhe(Acesso, DetailView):
 
 
 class InspecaoRevisar(Acesso, View):
-    permission_required = "argus.change_inspecao"
+    recurso, operacao = "inspecao", ALTERAR
 
     def post(self, request, pk):
         inspecao = get_object_or_404(Inspecao, pk=pk)
+        self.checar_edicao(inspecao)
         form = forms.RevisarInspecaoForm(request.POST)
         if form.is_valid():
             _executar(request, servico.alterar_status_inspecao, inspecao, form.cleaned_data["status"],
