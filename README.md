@@ -39,7 +39,7 @@ Para rodar como serviço, use o arquivo `scripts/argus.service` (instruções de
 3. Crie os **usuários** em Administração. Depois, em **Cadastros › Analistas**, vincule cada usuário
    ao seu analista e escolha o **nível de acesso**: 1 (tudo), 2 (tudo menos o cadastro de analistas)
    ou 3 (consulta e edita só os próprios registros). Usuário sem vínculo só consulta inspeções e ações.
-4. Se quiser, ajuste as metas de cobertura em **Configuração** (padrão: 90%) e inclua datas sem
+4. Se quiser, ajuste as coberturas mínimas em **Cadastros › Parâmetros** (padrão: código novo acima de 84% e total acima de 74%) e inclua datas sem
    expediente em **Feriados**.
 5. Nas telas do Argus: Projetos → Módulos/Analistas → Registrar ação → Pacote → Nova inspeção.
 

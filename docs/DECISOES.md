@@ -54,9 +54,11 @@ veio da especificação: foi escolhida para manter a coerência e pode ser troca
   Para concluir, é obrigatória a data de finalização. O status do teste é independente do status da ação.
 - Campos da planilha que foram incluídos: scripts OK, % de cobertura total (além de % novo e
   % pré-existente), pendência com descrição e data de atualização da cobertura (automática).
-- **Indicador** (bolinha): fica verde quando a cobertura do código novo e a total atingem as metas
-  (90% por padrão, ajustáveis em Administração › Configuração), todos os scripts estão OK e não há
-  pendência. Caso contrário, fica vermelho; sem percentuais, fica cinza. Isso reproduz as cores da
+- **Indicador** (bolinha): fica verde quando a cobertura do código novo está **acima de 84%** e a total
+  (pré-existente) **acima de 74%**, todos os scripts estão OK e não há
+  pendência. Os dois mínimos ficam na tabela de parâmetros (Cadastros › Parâmetros; só o nível 1
+  altera, os demais consultam). "Acima de" é estrito: exatamente 84% ou 74% ainda fica vermelho.
+  Caso contrário, fica vermelho; sem percentuais, fica cinza. Isso reproduz as cores da
   planilha atual.
 
 ## 4. Módulo

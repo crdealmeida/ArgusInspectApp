@@ -48,28 +48,41 @@ class Auditoria(models.Model):
 
 
 class Configuracao(models.Model):
-    """Parâmetros globais (registro único), editáveis na administração."""
+    """Tabela de parâmetros globais (registro único), editável em Cadastros › Parâmetros.
 
+    Os percentuais de cobertura ficam aqui, e não no código, para que a regra do indicador
+    (bolinha) mude sem nova implantação.
+    """
+
+    # "Acima de": o valor medido precisa ser maior que o mínimo (ver `cobertura_nova_ok`).
     meta_cobertura_nova = models.DecimalField(
-        "meta de cobertura do código novo (%)", max_digits=5, decimal_places=2, default=Decimal("90"),
+        "cobertura mínima do código novo (%)", max_digits=5, decimal_places=2, default=Decimal("84"),
         validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Satisfatória quando a cobertura do código novo está acima deste valor.",
     )
     meta_cobertura_total = models.DecimalField(
-        "meta de cobertura total (%)", max_digits=5, decimal_places=2, default=Decimal("90"),
-        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        "cobertura mínima do código total/pré-existente (%)", max_digits=5, decimal_places=2,
+        default=Decimal("74"), validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Satisfatória quando a cobertura total (pré-existente) está acima deste valor.",
     )
 
     class Meta:
-        verbose_name = "configuração"
-        verbose_name_plural = "configuração"
+        verbose_name = "parâmetros"
+        verbose_name_plural = "parâmetros"
 
     def __str__(self):
-        return "Configuração do Argus"
+        return "Parâmetros do Argus"
 
     @classmethod
     def obter(cls):
         configuracao, _ = cls.objects.get_or_create(pk=1)
         return configuracao
+
+    def cobertura_nova_ok(self, valor):
+        return valor is None or valor > self.meta_cobertura_nova
+
+    def cobertura_total_ok(self, valor):
+        return valor is None or valor > self.meta_cobertura_total
 
 
 class Sistema(models.Model):
@@ -475,8 +488,8 @@ class RegistroTeste(Auditoria, ComHistorico):
             return "sem_dados"
         meta = meta or Configuracao.obter()
         ok = (
-            (self.cobertura_nova is None or self.cobertura_nova >= meta.meta_cobertura_nova)
-            and (self.cobertura_total is None or self.cobertura_total >= meta.meta_cobertura_total)
+            meta.cobertura_nova_ok(self.cobertura_nova)
+            and meta.cobertura_total_ok(self.cobertura_total)
             and (self.scripts_codificados is None or self.scripts_ok == self.scripts_codificados)
             and not self.pendencia
         )

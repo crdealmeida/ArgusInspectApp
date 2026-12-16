@@ -182,6 +182,41 @@ class AnalistaEditar(EdicaoSimples):
         return reverse("argus:analistas")
 
 
+class ParametrosEditar(Acesso, UpdateView):
+    """Tabela de parâmetros (registro único): consulta para todos os níveis, edição só no nível 1."""
+
+    recurso, operacao = "parametro", VER
+    form_class = forms.ParametrosForm
+    template_name = "argus/parametros.html"
+
+    def get_object(self, queryset=None):
+        return Configuracao.obter()
+
+    def post(self, request, *args, **kwargs):
+        if not self.perfil.pode("parametro", ALTERAR):
+            return self.negar()
+        return super().post(request, *args, **kwargs)
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if not self.perfil.pode("parametro", ALTERAR):
+            for campo in form.fields.values():
+                campo.disabled = True
+        return form
+
+    def form_valid(self, form):
+        messages.success(self.request, "Parâmetros gravados.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("argus:parametros")
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["pode_editar"] = self.perfil.pode("parametro", ALTERAR)
+        return contexto
+
+
 class ModuloLista(Acesso, ListView):
     recurso, operacao = "modulo", VER
     model = Modulo

@@ -11,6 +11,7 @@ urlpatterns = [
     path("analistas/", v.AnalistaLista.as_view(), name="analistas"),
     path("analistas/novo/", v.AnalistaNovo.as_view(), name="analista_novo"),
     path("analistas/<int:pk>/editar/", v.AnalistaEditar.as_view(), name="analista_editar"),
+    path("parametros/", v.ParametrosEditar.as_view(), name="parametros"),
     path("modulos/", v.ModuloLista.as_view(), name="modulos"),
     path("modulos/novo/", v.ModuloNovo.as_view(), name="modulo_novo"),
     path("modulos/<int:pk>/", v.ModuloDetalhe.as_view(), name="modulo"),

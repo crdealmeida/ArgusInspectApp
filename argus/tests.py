@@ -130,12 +130,17 @@ class TestePacoteInspecaoTestes(BaseArgus):
         with self.assertRaises(ValidationError):
             servico.alterar_status_teste(teste, RegistroTeste.Status.INICIADO, self.usuario)
         teste = servico.alterar_status_teste(teste, RegistroTeste.Status.INICIADO, self.usuario, analista=self.analista)
-        teste.cobertura_nova, teste.cobertura_total, teste.scripts_codificados, teste.scripts_ok = 90, 90, 8, 8
+        teste.cobertura_nova, teste.cobertura_total, teste.scripts_codificados, teste.scripts_ok = 85, 75, 8, 8
         teste.save()
         self.assertEqual(teste.indicador, "verde")
         self.assertIsNotNone(teste.data_atualizacao_cobertura)
-        teste.cobertura_total = 87
+        # "Acima de": exatamente no mínimo (84 / 74) ainda não é satisfatório.
+        teste.cobertura_total = 74
         self.assertEqual(teste.indicador, "vermelho")
+        teste.cobertura_total, teste.cobertura_nova = 75, 84
+        self.assertEqual(teste.indicador, "vermelho")
+        teste.cobertura_nova = 84.01
+        self.assertEqual(teste.indicador, "verde")
         with self.assertRaises(ValidationError):
             servico.alterar_status_teste(teste, RegistroTeste.Status.SUSPENSO, self.usuario)
 
@@ -288,3 +293,24 @@ class NiveisDeAcessoTestes(TestCase):
         self.carlos.save()
         self.entrar(self.usuarios[3])
         self.assertFalse(self.abre("testes"))
+
+    def test_padroes_e_edicao_por_nivel(self):
+        from decimal import Decimal
+
+        from argus.models import Configuracao
+
+        config = Configuracao.obter()
+        self.assertEqual((config.meta_cobertura_nova, config.meta_cobertura_total), (Decimal("84"), Decimal("74")))
+        url = reverse("argus:parametros")
+        # Nível 2 consulta, mas não grava.
+        self.entrar(self.usuarios[2])
+        self.assertTrue(self.abre("parametros"))
+        self.client.post(url, {"meta_cobertura_nova": "50", "meta_cobertura_total": "50"})
+        self.assertEqual(Configuracao.obter().meta_cobertura_nova, Decimal("84"))
+        # Sem vínculo não abre.
+        self.entrar(self.sem_vinculo)
+        self.assertFalse(self.abre("parametros"))
+        # Nível 1 grava.
+        self.entrar(self.usuarios[1])
+        self.client.post(url, {"meta_cobertura_nova": "85", "meta_cobertura_total": "75"})
+        self.assertEqual(Configuracao.obter().meta_cobertura_total, Decimal("75"))

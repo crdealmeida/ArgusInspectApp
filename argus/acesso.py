@@ -3,7 +3,7 @@
 Regras (docs/DECISOES.md, seção 8):
 - sem vínculo com analista: só consulta inspeções e ações;
 - nível 1: acesso total;
-- nível 2: total, exceto cadastro de analistas (só lista nome, cargo e horas/dia);
+- nível 2: total, exceto cadastro de analistas (só lista nome, cargo e horas/dia) e parâmetros;
 - nível 3: consulta tudo e só edita inspeções, testes e ações vinculados a ele.
 Superusuário é tratado como nível 1 para nunca ficar trancado fora do sistema.
 """
@@ -15,6 +15,8 @@ VER, INCLUIR, ALTERAR, EXCLUIR = "ver", "incluir", "alterar", "excluir"
 # Recursos em que o nível 3 edita somente o que é dele.
 RECURSOS_DO_ANALISTA = {"inspecao", "teste", "acao"}
 RECURSOS_SEM_VINCULO = {"inspecao", "acao"}
+# Cadastros restritos ao nível 1 (nível 2 só consulta).
+RECURSOS_SO_NIVEL_1 = {"analista", "parametro"}
 
 
 class Perfil:
@@ -53,7 +55,7 @@ class Perfil:
         if self.nivel == 1:
             return True
         if self.nivel == 2:
-            return operacao == VER or recurso != "analista"
+            return operacao == VER or recurso not in RECURSOS_SO_NIVEL_1
         # Nível 3: consulta tudo; editar só nos próprios registros (checado em pode_editar).
         return operacao == VER or (operacao == ALTERAR and recurso in RECURSOS_DO_ANALISTA)
 

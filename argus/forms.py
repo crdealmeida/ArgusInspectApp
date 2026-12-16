@@ -4,7 +4,7 @@ from django import forms
 from django.db.models import Exists, OuterRef
 
 from argus.models import (
-    Acao, Analista, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
+    Acao, Analista, Configuracao, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
 )
 from argus.servicos.status import TRANSICOES_PACOTE, destinos_acao, destinos_teste
 
@@ -37,6 +37,14 @@ class AnalistaForm(EstiloBootstrap, forms.ModelForm):
             "usuario": "Sem usuário vinculado, a pessoa só consulta inspeções e ações.",
             "nivel_acesso": "1: tudo · 2: tudo menos o cadastro de analistas · 3: consulta e edita só os próprios registros.",
         }
+
+
+class ParametrosForm(EstiloBootstrap, forms.ModelForm):
+    class Meta:
+        model = Configuracao
+        fields = ["meta_cobertura_nova", "meta_cobertura_total"]
+        widgets = {c: forms.NumberInput(attrs={"step": "0.01", "min": "0", "max": "100"})
+                   for c in fields}
 
 
 class ModuloForm(EstiloBootstrap, forms.ModelForm):

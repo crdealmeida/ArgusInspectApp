@@ -1,0 +1,14 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Parâmetros{% endblock %}
+{% block conteudo %}
+<h1 class="h4 titulo-secao mb-4">Parâmetros</h1>
+<div class="card card-argus"><div class="card-body">
+  <p class="text-secondary small">Definem quando a cobertura de um teste é considerada satisfatória (bolinha verde).
+    O valor medido precisa estar <strong>acima</strong> do mínimo.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "argus/parciais/campos.html" %}
+    {% if pode_editar %}<div class="mt-4"><button type="submit" class="btn-argus"><i class="bi bi-check2-circle"></i> Gravar</button></div>
+    {% else %}<p class="small text-secondary mt-3 mb-0">Somente o nível 1 altera os parâmetros.</p>{% endif %}
+  </form>
+</div></div>
+{% endblock %}
