@@ -162,8 +162,8 @@ def _entidades():
     acoes = Entidade(
         "acoes", "Ações", "ação", "importacao", "bi-list-task",
         (
-            Coluna("modulo", "Módulo", False, "Nome de um módulo já cadastrado. Obrigatório nas ações de módulo; "
-                   "deixe vazio nas ações do projeto (ex.: Registrar RDM, Testar aceitação).", "ALRPS001"),
+            Coluna("modulo", "Módulo", False, "Nome de um módulo já cadastrado. Obrigatório nos tipos de módulo; "
+                   "vazio nas ações do projeto (ex.: Registrar RDM, Testar aceitação) e opcional nos tipos de módulo opcional.", "ALRPS001"),
             Coluna("tipo", "Ação", True, "Tipo de ação (código ou nome). Testar tem importação própria.",
                    "Alterar", aliases=("tipo", "tipo de acao")),
             Coluna("horas", "Horas previstas", True, "Múltiplos de 0,5 (ex.: 8 ou 4,5).", "8", "numero"),
@@ -605,7 +605,7 @@ def _analisar_acao(v, ctx, n=None, escolhas=None, **_):
     avisos = []
     projeto, modulo, erros = _projeto_e_modulo(v, ctx)
     tipo = ctx.tipos.get(norm(v.get("tipo", ""))) if v.get("tipo", "").strip() else None
-    do_projeto = tipo is not None and tipo.e_do_projeto
+    do_projeto = tipo is not None and tipo.sem_modulo(modulo is not None)
     descricao_norm = norm(v.get("descricao", ""))
     if projeto and tipo:
         if do_projeto and (projeto.pk, tipo.pk, descricao_norm) in ctx.acoes_do_projeto_existentes and descricao_norm:
@@ -623,11 +623,11 @@ def _analisar_acao(v, ctx, n=None, escolhas=None, **_):
         return _erro(f"Tipo de ação “{tipo.nome}” está inativo.")
     if tipo.codigo == TipoAcao.CODIGO_TESTAR:
         return _erro("Ações do tipo Testar entram pela importação de Testes.")
-    if do_projeto and modulo:
+    if tipo.e_do_projeto and modulo:
         return _erro(f"“{tipo.nome}” é ação do projeto: deixe o módulo vazio.")
     if do_projeto and not descricao_norm:
-        return _erro(f"“{tipo.nome}” é ação do projeto: descreva o que deve ser feito.")
-    if not do_projeto and modulo is None:
+        return _erro(f"“{tipo.nome}” sem módulo: descreva o que deve ser feito.")
+    if tipo.escopo == TipoAcao.Escopo.MODULO and modulo is None:
         return _erro(f"“{tipo.nome}” é ação de módulo: informe o módulo.")
     chave = ("acao", projeto.pk, modulo.pk if modulo else descricao_norm, tipo.pk)
     if chave in ctx.vistos:

@@ -167,7 +167,7 @@ no cadastro de analistas). Grupos do Django não são mais usados nas telas.
 
 ## 13. Ações do projeto e testes de aceitação/integração (17/12/2026)
 
-- O tipo de ação tem **escopo**: *módulo* (módulo obrigatório) ou *projeto* (sem módulo, descrição obrigatória). Ações do projeto não têm a regra de exclusividade por módulo.
+- O tipo de ação tem **escopo**: *módulo* (módulo obrigatório), *projeto* (nunca tem módulo) ou *módulo opcional* (com ou sem módulo); ação sem módulo exige descrição. Analisar, Parametrizar, Liberar e Acompanhar vêm como módulo opcional; o administrador pode mudar o escopo de qualquer tipo. Ações do projeto não têm a regra de exclusividade por módulo.
 - Marcas do tipo: **cria registro de teste** e **mede cobertura**. TESTAR continua o teste unitário (protegido). Vêm de série os tipos do projeto Registrar RDM, Testar aceitação e Testar integração; podem existir várias ações de aceitação/integração por projeto.
 - Teste sem cobertura: verde = todos os scripts OK e sem pendência; vermelho = falta script OK ou há pendência; cinza = sem scripts. O relatório PDF usa a mesma regra para "Satisfatório".
 - A inspeção continua por módulo. As ações do projeto aparecem num bloco na tela do projeto e na lista de inspeções filtrada por projeto, no relatório PDF (testes e pendências) e na ocupação dos analistas. **Não há bloqueio** do status do projeto ou da inspeção por ação do projeto aberta (a decidir).

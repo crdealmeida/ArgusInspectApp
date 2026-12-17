@@ -878,3 +878,19 @@ class AcoesDoProjetoTestes(BaseArgus):
         self.assertEqual(RegistroTeste.objects.count(), 2)  # os dois de aceitação
         painel = enviar([{"tipo": "Testar aceitação", "horas": "8", "descricao": "fluxo a"}])  # já existe (sem diferenciar caixa)
         self.assertEqual(painel.context["linhas"][0]["situacao"], "existe")
+
+    def test_tipo_com_modulo_opcional_aceita_acao_sem_modulo(self):
+        analisar = TipoAcao.objects.get(codigo="ANALISAR")
+        self.assertEqual(analisar.escopo, "AMBOS")
+        Acao(projeto=self.projeto, modulo=self.modulo, tipo=analisar, horas_previstas=Decimal("1")).full_clean()  # com módulo
+        Acao(projeto=self.projeto, tipo=analisar, descricao="Modelagem da tabela DB2", horas_previstas=Decimal("1")).full_clean()  # sem
+        with self.assertRaises(ValidationError):  # sem módulo exige descrição
+            Acao(projeto=self.projeto, tipo=analisar, horas_previstas=Decimal("1")).full_clean()
+        # Tipo de módulo sem módulo: a mensagem indica os tipos que aceitam ação sem módulo.
+        with self.assertRaises(ValidationError) as erro:
+            Acao(projeto=self.projeto, tipo=self.alterar, descricao="x", horas_previstas=Decimal("1")).full_clean()
+        self.assertIn("Registrar RDM", str(erro.exception))
+        self.assertIn("Analisar", str(erro.exception))
+        # O administrador pode liberar qualquer tipo: Alterar passa a aceitar ação sem módulo.
+        TipoAcao.objects.filter(pk=self.alterar.pk).update(escopo="AMBOS")
+        Acao(projeto=self.projeto, tipo=TipoAcao.objects.get(pk=self.alterar.pk), descricao="x", horas_previstas=Decimal("1")).full_clean()

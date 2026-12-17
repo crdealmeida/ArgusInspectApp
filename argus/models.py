@@ -128,13 +128,15 @@ class TipoAcao(models.Model):
     CODIGO_TESTAR = "TESTAR"
 
     class Escopo(models.TextChoices):
-        MODULO = "MODULO", "Sobre um módulo"
+        MODULO = "MODULO", "Sobre um módulo (módulo obrigatório)"
         PROJETO = "PROJETO", "Do projeto (sem módulo)"
+        AMBOS = "AMBOS", "Módulo opcional (com ou sem módulo)"
 
     codigo = models.CharField("código", max_length=20, unique=True)
     nome = models.CharField(max_length=40)
     escopo = models.CharField(max_length=10, choices=Escopo.choices, default=Escopo.MODULO,
-                              help_text="Ação do projeto não tem módulo (ex.: registro de mudança, teste de aceitação ou de integração).")
+                              help_text="Do projeto: nunca tem módulo (ex.: registro de mudança, teste de aceitação). Módulo opcional: o usuário escolhe; sem módulo, "
+                                        "a descrição é obrigatória.")
     registra_teste = models.BooleanField("cria registro de teste", default=False,
                                          help_text="A ação nasce com um registro de teste (scripts, pendência, datas).")
     mede_cobertura = models.BooleanField("mede cobertura de código", default=False,
@@ -158,6 +160,10 @@ class TipoAcao(models.Model):
     @property
     def e_do_projeto(self):
         return self.escopo == self.Escopo.PROJETO
+
+    def sem_modulo(self, tem_modulo):
+        """True se a ação deste tipo, com ou sem módulo informado, é uma ação do projeto (sem módulo)."""
+        return self.escopo == self.Escopo.PROJETO or (self.escopo == self.Escopo.AMBOS and not tem_modulo)
 
 
 class HistoricoStatus(models.Model):
@@ -431,13 +437,13 @@ class Acao(Auditoria, ComHistorico):
 
     def clean(self):
         if self.tipo_id:
-            if self.tipo.e_do_projeto:
-                if self.modulo_id:
-                    raise ValidationError({"modulo": "Ação do projeto não tem módulo; deixe vazio."})
-                if not self.descricao.strip():
-                    raise ValidationError({"descricao": "Descreva a ação do projeto (pode haver várias do mesmo tipo)."})
-            elif not self.modulo_id:
-                raise ValidationError({"modulo": "Informe o módulo desta ação."})
+            if self.tipo.e_do_projeto and self.modulo_id:
+                raise ValidationError({"modulo": f"“{self.tipo}” é ação do projeto: deixe o módulo vazio."})
+            if self.tipo.sem_modulo(self.modulo_id) and not self.descricao.strip():
+                raise ValidationError({"descricao": "Ação sem módulo: descreva o que deve ser feito (pode haver várias do mesmo tipo)."})
+            if self.tipo.escopo == TipoAcao.Escopo.MODULO and not self.modulo_id:
+                sem = ", ".join(TipoAcao.objects.filter(ativo=True).exclude(escopo=TipoAcao.Escopo.MODULO).values_list("nome", flat=True))
+                raise ValidationError({"modulo": f"“{self.tipo}” exige módulo." + (f" Para ação sem módulo use: {sem}." if sem else "")})
         # Projeto, módulo e tipo definem a ação; depois de iniciada, trocá-los distorce o histórico.
         if self.pk:
             original = Acao.objects.get(pk=self.pk)
