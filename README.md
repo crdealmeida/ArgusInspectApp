@@ -41,7 +41,7 @@ Para rodar como serviço, use o arquivo `scripts/argus.service` (instruções de
    ou 3 (consulta e edita só os próprios registros). Usuário sem vínculo só consulta inspeções e ações.
 4. Se quiser, ajuste as coberturas mínimas em **Cadastros › Parâmetros** (padrão: código novo acima de 84% e total acima de 74%) e inclua datas sem
    expediente em **Feriados**.
-5. Nas telas do Argus: Projetos → Módulos/Analistas → Registrar ação → Pacote → Nova inspeção.
+5. Nas telas do Argus: Projetos → Módulos/Analistas → Registrar ação → Pacote → Nova inspeção. Na tela do projeto, **Gerar relatório** baixa o PDF de apoio.
 
 Para conhecer as telas sem dados reais, responda **S** a "dados de demonstração" no instalador
 (ou rode `python manage.py carregar_exemplo` num banco vazio). Use isso só em banco de avaliação.

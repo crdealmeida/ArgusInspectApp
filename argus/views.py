@@ -5,6 +5,7 @@ validações de cadastro nos modelos/formulários.
 """
 
 import csv
+import io
 from collections import Counter
 
 from django.contrib import messages
@@ -12,7 +13,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Q, Sum
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -24,6 +25,7 @@ from argus.acesso import ALTERAR, EXCLUIR, INCLUIR, VER, perfil_da_requisicao  #
 from argus.models import (
     Acao, Analista, Configuracao, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
 )
+from argus.servicos import relatorio
 from argus.servicos import status as servico
 
 POR_PAGINA = 50
@@ -322,6 +324,18 @@ class ProjetoDetalhe(Acesso, DetailView):
             acoes=acoes, inspecoes=self.object.inspecoes.select_related("modulo", "pacote"),
             form_status=forms.StatusProjetoForm(initial={"status": self.object.status}), **kwargs,
         )
+
+
+class ProjetoRelatorio(Acesso, View):
+    """Gera o PDF de apoio do projeto aberto; consulta, então vale para quem vê projetos."""
+
+    recurso, operacao = "projeto", VER
+
+    def get(self, request, pk):
+        projeto = get_object_or_404(Projeto, pk=pk)
+        dados = relatorio.coletar(projeto)
+        return FileResponse(io.BytesIO(relatorio.gerar_pdf(dados)), as_attachment=True,
+                            filename=relatorio.nome_arquivo(projeto, dados.gerado_em), content_type="application/pdf")
 
 
 class ProjetoStatus(Acesso, View):

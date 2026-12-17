@@ -4,7 +4,8 @@
 {% with p=object %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h4 titulo-secao mb-0">Projeto #{{ p.pk }} — {{ p.titulo }} <span class="status status-{{ p.status }} align-middle">{{ p.get_status_display }}</span></h1>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn-argus" href="{% url 'argus:projeto_relatorio' p.pk %}"><i class="bi bi-file-earmark-pdf"></i> Gerar relatório</a>
     {% if pode_editar %}<a class="btn-argus" href="{% url 'argus:projeto_editar' p.pk %}"><i class="bi bi-pencil-square"></i> Editar projeto</a>{% endif %}
     {% if perfil|pode:"acao:incluir" %}<a class="btn-argus" href="{% url 'argus:acao_nova' %}?projeto={{ p.pk }}"><i class="bi bi-plus-circle"></i> Registrar ação</a>{% endif %}
     {% if perfil|pode:"inspecao:incluir" %}<a class="btn-argus" href="{% url 'argus:inspecao_nova' %}?projeto={{ p.pk }}"><i class="bi bi-zoom-in"></i> Nova inspeção</a>{% endif %}

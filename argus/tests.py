@@ -314,3 +314,71 @@ class NiveisDeAcessoTestes(TestCase):
         self.entrar(self.usuarios[1])
         self.client.post(url, {"meta_cobertura_nova": "85", "meta_cobertura_total": "75"})
         self.assertEqual(Configuracao.obter().meta_cobertura_total, Decimal("75"))
+
+
+class RelatorioProjetoTestes(BaseArgus):
+    """Dados e download do PDF de apoio do projeto (argus/servicos/relatorio.py)."""
+
+    def setUp(self):
+        from argus.servicos import relatorio
+
+        self.relatorio = relatorio
+        call_command("inicializar_argus", verbosity=0)
+
+    def montar_cenario(self):
+        self.outro_modulo = Modulo.objects.create(nome="SYS2584", linguagem="COBOL", titulo="Outro", sistema=self.sistema)
+        dev = self.nova_acao()
+        dev.analista, dev.status = self.analista, A.CONCLUIDO
+        dev.save()
+        teste = self.nova_acao(self.testar).registro_teste
+        teste.analista, teste.status, teste.cobertura_nova, teste.cobertura_total = self.outro, "CONCLUIDO", 84, 80
+        teste.save()
+        # Ação invalidada e teste cancelado não geram pendência nem alerta.
+        invalida = Acao.objects.create(projeto=self.projeto, modulo=self.outro_modulo, tipo=self.alterar, horas_previstas=1,
+                                       status=A.INVALIDADO)
+        cancelada = servico.criar_acao(Acao(projeto=self.projeto, modulo=self.outro_modulo, tipo=self.testar,
+                                            horas_previstas=Decimal("1")), self.usuario)
+        RegistroTeste.objects.filter(acao=cancelada).update(status="CANCELADO")
+        Acao.objects.filter(pk=cancelada.pk).update(status=A.CANCELADO)
+        insp = Inspecao.objects.create(projeto=self.projeto, modulo=self.modulo)
+        pacote = Pacote.objects.create(numero_requisicao="REQ1", sistema=self.sistema, modulo_guia=self.modulo)
+        pacote.modulos.set([self.outro_modulo, self.modulo])
+        insp.pacote = pacote
+        insp.save()
+        return invalida
+
+    def test_coleta_segue_as_regras_do_relatorio(self):
+        self.montar_cenario()
+        d = self.relatorio.coletar(self.projeto)
+        # Cobertura nova exatamente no mínimo (84) não é "maior que": não satisfatório, com alerta.
+        ativo = [t for t in d.testes if not t["cancelado"]]
+        self.assertEqual(len(ativo), 1)
+        self.assertFalse(ativo[0]["satisfatorio"])
+        self.assertTrue(ativo[0]["atencao"])
+        self.assertFalse([t for t in d.testes if t["cancelado"] and t["atencao"]])
+        # Pendências: inspeção não implantada; ação do teste não concluída; invalidada/cancelada fora das ações abertas.
+        self.assertEqual(d.inspecoes_pend, [("SYS2583", "Em andamento")])
+        self.assertNotIn("SYS2584", [a[1] for a in d.acoes_pend if a[3] == "Invalidado"])
+        # Pacote: guia primeiro na lista de módulos; sem data prevista.
+        self.assertEqual(d.pacotes[0][3], ["SYS2583", "SYS2584"])
+        self.assertIsNone(d.pacotes[0][4])
+        self.assertEqual([e[0] for e in d.equipe], ["Maria"])
+
+    def test_nome_do_arquivo_remove_caracteres_do_windows(self):
+        from datetime import datetime
+
+        p = Projeto(numero_identificador="HU/12", titulo='Ajuste: "juros" <novo>?')
+        self.assertEqual(self.relatorio.nome_arquivo(p, datetime(2026, 12, 16, 9, 5)), "HU12 - Ajuste juros novo - 2026-12-16_0905.pdf")
+
+    def test_download_do_pdf_e_permissao(self):
+        self.montar_cenario()
+        self.client.force_login(self.usuario)
+        r = self.client.get(reverse("argus:projeto_relatorio", args=[self.projeto.pk]))
+        self.assertEqual(r.status_code, 200)
+        conteudo = b"".join(r.streaming_content)
+        self.assertTrue(conteudo.startswith(b"%PDF"))
+        self.assertIn("attachment", r["Content-Disposition"])
+        self.assertIn(".pdf", r["Content-Disposition"])
+        # Usuário sem vínculo com analista não abre projetos nem o relatório.
+        self.client.force_login(get_user_model().objects.create_user("semvinculo", password="senha-forte-123"))
+        self.assertNotEqual(self.client.get(reverse("argus:projeto_relatorio", args=[self.projeto.pk])).status_code, 200)

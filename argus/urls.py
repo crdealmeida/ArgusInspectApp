@@ -20,6 +20,7 @@ urlpatterns = [
     path("projetos/novo/", v.ProjetoNovo.as_view(), name="projeto_novo"),
     path("projetos/<int:pk>/", v.ProjetoDetalhe.as_view(), name="projeto"),
     path("projetos/<int:pk>/editar/", v.ProjetoEditar.as_view(), name="projeto_editar"),
+    path("projetos/<int:pk>/relatorio/", v.ProjetoRelatorio.as_view(), name="projeto_relatorio"),
     path("projetos/<int:pk>/status/", v.ProjetoStatus.as_view(), name="projeto_status"),
     path("acoes/", v.AcaoLista.as_view(), name="acoes"),
     path("acoes/nova/", v.AcaoNova.as_view(), name="acao_nova"),

@@ -115,7 +115,22 @@ no cadastro de analistas). Grupos do Django não são mais usados nas telas.
 - A **Administração** do Django (sistemas, feriados, configuração e usuários) continua restrita
   a usuários marcados como *membro da equipe* (staff) ou superusuário.
 
-## 9. Técnica
+## 9. Relatório PDF do projeto (16/12/2026)
+- Botão **Gerar relatório** na tela do projeto; o PDF é sempre do projeto aberto. Quem vê projetos
+  (níveis 1 a 3) pode gerar; usuário sem vínculo, não.
+- Seções: 1 Projeto (ID, título, descrição, implantação), 2 Equipe (primeira ação e última conclusão),
+  3 Pacotes (ordenados por módulo guia, com a lista de módulos por requisição), 4 Testes (ordenados
+  por analista e módulo), 5 Pendências (inspeção, ação, teste). Rodapé: título, página X de Y e data/hora.
+- Símbolo de atenção e "Requer atenção" (vermelho): inspeção não implantada, ação não concluída
+  (exceto invalidada) e teste não finalizado ou com cobertura não satisfatória.
+- Teste cancelado é tratado como invalidado: fica fora dos alertas e das pendências.
+- Satisfatório = % novo **maior que** o mínimo e % total **maior que** o mínimo (Parâmetros).
+  Teste sem os dois percentuais aparece como "Sem cobertura" e com alerta.
+- Pacotes cancelados não entram. A quantidade e a lista de módulos são as do pacote inteiro.
+- Nome do arquivo: `ID - título - AAAA-MM-DD_HHMM.pdf`, sem caracteres inválidos no Windows.
+- A seção 5.3 só remete à seção 4, para não repetir a lista de testes.
+
+## 10. Técnica
 - Python 3.12+, Django 5.2 LTS, PostgreSQL (SQLite só para avaliação), Bootstrap 5.3 e
   Bootstrap Icons servidos localmente (funciona sem internet na intranet), Waitress como servidor
   e WhiteNoise para os estáticos.
