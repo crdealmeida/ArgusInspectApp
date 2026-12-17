@@ -1,0 +1,22 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Ajuda — {{ secao.titulo }}{% endblock %}
+{% block conteudo %}
+<div class="row g-4">
+  <aside class="col-lg-3"><div class="position-sticky" style="top:84px">
+    <form method="get" action="{% url 'argus:ajuda' %}" class="mb-3" role="search"><div class="input-group input-group-sm">
+      <input class="form-control" type="search" name="q" placeholder="Buscar na ajuda" aria-label="Buscar na ajuda"><button class="btn-argus btn-sm" type="submit"><i class="bi bi-search"></i></button></div></form>
+    <nav class="list-group" aria-label="Seções da ajuda">
+      {% for s in secoes %}<a class="list-group-item list-group-item-action {% if s.slug == secao.slug %}active{% endif %}" href="{% url 'argus:ajuda_secao' s.slug %}"
+        {% if s.slug == secao.slug %}aria-current="page"{% endif %}><i class="bi {{ s.icone }}"></i> {{ s.titulo }}</a>{% endfor %}
+    </nav></div></aside>
+  <article class="col-lg-9 ajuda">
+    <h1 class="h4 titulo-secao mb-3"><i class="bi {{ secao.icone }}"></i> {{ secao.titulo }}</h1>
+    {% include conteudo %}
+    <hr class="my-4">
+    <div class="d-flex justify-content-between">
+      {% if anterior %}<a href="{% url 'argus:ajuda_secao' anterior.slug %}"><i class="bi bi-arrow-left"></i> {{ anterior.titulo }}</a>{% else %}<span></span>{% endif %}
+      {% if proxima %}<a href="{% url 'argus:ajuda_secao' proxima.slug %}">{{ proxima.titulo }} <i class="bi bi-arrow-right"></i></a>{% endif %}
+    </div>
+  </article>
+</div>
+{% endblock %}

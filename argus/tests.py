@@ -427,3 +427,224 @@ class PainelPorProjetoTestes(BaseArgus):
         self.assertEqual(oc["inicio"], date(2026, 12, 1))
         self.assertGreaterEqual(oc["fim"], date(2026, 12, 3))  # ação em curso vai até hoje
         self.assertEqual(oc["linhas"][0]["pct"], 100)  # sempre com ação em curso, em todos os dias úteis do período
+
+
+# ---------------------------------------------------------------- importação em lote e ajuda
+
+
+def _planilha(slug, linhas, csv_texto=None):
+    """Arquivo de upload no formato do modelo: `linhas` = lista de dicts {chave da coluna: valor}."""
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from openpyxl import Workbook
+
+    from argus.servicos import importacao
+
+    colunas = importacao.ENTIDADES[slug].colunas
+    if csv_texto is not None:
+        return SimpleUploadedFile("carga.csv", csv_texto.encode("utf-8"), content_type="text/csv")
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Dados"
+    ws.append([c.cabecalho for c in colunas])
+    for linha in linhas:
+        ws.append([linha.get(c.chave) for c in colunas])
+    buf = io.BytesIO()
+    wb.save(buf)
+    return SimpleUploadedFile("carga.xlsx", buf.getvalue(), content_type="application/octet-stream")
+
+
+class ImportacaoTestes(BaseArgus):
+    def setUp(self):
+        self.client.force_login(self.usuario)
+
+    def enviar(self, slug, linhas, **kw):
+        return self.client.post(reverse("argus:importar_enviar", args=[slug]), {"arquivo": _planilha(slug, linhas, **kw)})
+
+    def resultado(self):
+        itens = self.client.session["argus_importacao_resultado"]["linhas"]
+        return {i["n"]: i for i in itens}
+
+    def test_modelos_marcam_obrigatorios_com_asterisco(self):
+        import io
+
+        from openpyxl import load_workbook
+
+        from argus.servicos import importacao
+
+        for slug, entidade in importacao.ENTIDADES.items():
+            resposta = self.client.get(reverse("argus:importar_modelo", args=[slug]))
+            self.assertEqual(resposta.status_code, 200)
+            cabecalhos = [c.value for c in load_workbook(io.BytesIO(resposta.content))["Dados"][1]]
+            self.assertEqual(cabecalhos, [c.cabecalho for c in entidade.colunas])
+            self.assertTrue(all(h.endswith("*") == c.obrigatoria for h, c in zip(cabecalhos, entidade.colunas, strict=True)))
+        csv_modelo = self.client.get(reverse("argus:importar_modelo", args=["modulos"]) + "?formato=csv")
+        self.assertIn("Nome*;Linguagem*;Título*", csv_modelo.content.decode("utf-8-sig"))
+
+    def test_modulos_ignora_existentes_e_aponta_erros(self):
+        base = {"linguagem": "COBOL", "titulo": "Novo"}
+        self.enviar("modulos", [
+            {**base, "nome": "SYS0001"},                                            # linha 2: novo
+            {**base, "nome": "sys2583"},                                            # 3: já existe (sem diferenciar caixa)
+            {**base, "nome": "SYS0001"},                                            # 4: repetido no arquivo
+            {**base, "nome": "ABC0001"},                                            # 5: sigla inexistente
+            {"nome": "com.app-Servico", "linguagem": "JAVA", "titulo": "Svc"},      # 6: JAVA sem sistema
+            {"nome": "com.app-Outro", "linguagem": "JAVA", "titulo": "Svc", "sistema": "SYS"},  # 7: ok
+        ])
+        r = self.resultado()
+        self.assertEqual([r[n]["situacao"] for n in range(2, 8)], ["criado", "ignorado", "ignorado", "erro", "erro", "criado"])
+        self.assertTrue(Modulo.objects.filter(nome="SYS0001", sistema=self.sistema).exists())
+        total = Modulo.objects.count()
+        self.enviar("modulos", [{**base, "nome": "SYS0001"}])  # repetir a carga não duplica
+        self.assertEqual(Modulo.objects.count(), total)
+        self.assertEqual(self.resultado()[2]["situacao"], "ignorado")
+
+    def test_pacotes_chave_e_regras(self):
+        self.nova_acao()  # o módulo SYS2583 passa a ter ação
+        Modulo.objects.create(nome="SYS0002", linguagem="COBOL", titulo="Sem ação", sistema=self.sistema)
+        ok = {"requisicao": "R1", "sistema": "SYS", "modulo_guia": "SYS2583", "modulos": "SYS2583"}
+        self.enviar("pacotes", [
+            ok,                                                         # 2: novo
+            {**ok, "requisicao": "r1"},                                 # 3: já existe (requisição)
+            {**ok, "requisicao": "R2", "data_prevista": "18/01/2027"},  # 4: data sem horário
+            {**ok, "requisicao": "R3", "modulos": "SYS2583; SYS0002"},  # 5: módulo sem ação
+            {**ok, "requisicao": "R4", "modulo_guia": "SYS0002"},       # 6: guia fora da lista
+            {**ok, "requisicao": "R5", "data_prevista": "18/01/2027", "horario": "22:00", "projeto": "HU1"},  # 7: ok
+        ])
+        r = self.resultado()
+        self.assertEqual([r[n]["situacao"] for n in range(2, 8)], ["criado", "ignorado", "erro", "erro", "erro", "criado"])
+        pacote = Pacote.objects.get(numero_requisicao="R5")
+        self.assertEqual((pacote.data_prevista_implantacao, pacote.modulos.count()), (date(2027, 1, 18), 1))
+
+    def test_acoes_painel_vincula_analista_e_ignora_existente(self):
+        linha = {"projeto": "HU1", "modulo": "SYS2583", "tipo": "Alterar", "horas": "4", "analista": "maria"}
+        resposta = self.enviar("acoes", [
+            linha,                                    # 2: novo, analista sugerido pela planilha
+            {**linha, "tipo": "Testar"},              # 3: Testar tem importação própria
+            {**linha, "projeto": "HU404"},            # 4: projeto inexistente
+            {**linha, "tipo": "Analisar", "analista": ""},  # 5: novo, sem analista (escolhido no painel)
+        ])
+        self.assertRedirects(resposta, reverse("argus:importar_painel", args=["acoes"]))
+        painel = self.client.get(reverse("argus:importar_painel", args=["acoes"]))
+        linhas = {x["n"]: x for x in painel.context["linhas"]}
+        self.assertEqual(linhas[2]["escolhido"], self.analista.pk)
+        self.assertEqual([linhas[n]["situacao"] for n in (2, 3, 4, 5)], ["novo", "erro", "erro", "novo"])
+        # "Aplicar a todas" só preenche as linhas vazias, sem gravar nada.
+        aplicado = self.client.post(reverse("argus:importar_painel", args=["acoes"]),
+                                    {"acao": "aplicar", "todos": str(self.outro.pk), "analista_2": str(self.analista.pk)})
+        escolhidos = {x["n"]: x["escolhido"] for x in aplicado.context["linhas"]}
+        self.assertEqual((escolhidos[2], escolhidos[5]), (self.analista.pk, self.outro.pk))
+        self.assertEqual(Acao.objects.count(), 0)
+        self.client.post(reverse("argus:importar_painel", args=["acoes"]),
+                         {"acao": "importar", "analista_2": str(self.analista.pk), "analista_5": str(self.outro.pk)})
+        acoes = {a.tipo.codigo: a for a in Acao.objects.all()}
+        self.assertEqual((acoes["ALTERAR"].analista, acoes["ANALISAR"].analista, acoes["ALTERAR"].status),
+                         (self.analista, self.outro, "PENDENTE"))
+        self.enviar("acoes", [linha])  # carga repetida: existente é ignorado
+        painel = self.client.get(reverse("argus:importar_painel", args=["acoes"]))
+        self.assertEqual(painel.context["linhas"][0]["situacao"], "existe")
+
+    def test_testes_criam_acao_e_registro_com_os_dados(self):
+        linha = {"projeto": "HU1", "modulo": "SYS2583", "horas": "8", "cobertura_nova": "91,5", "cobertura_total": "80,2",
+                 "scripts_codificados": "20", "scripts_ok": "18", "pendencia": "Sim", "descricao_pendencia": "Falta massa"}
+        self.enviar("testes", [
+            linha,                                                                       # 2: novo (Incluído)
+            {**linha, "modulo": "SYS9999"},                                              # 3: módulo inexistente
+        ])
+        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar", "analista_2": str(self.analista.pk)})
+        self.assertEqual(self.resultado()[2]["situacao"], "criado")
+        teste = RegistroTeste.objects.get()
+        self.assertEqual((teste.acao.tipo.codigo, teste.acao.status, teste.analista, teste.status), ("TESTAR", "PENDENTE", self.analista, "INCLUIDO"))
+        self.assertEqual((teste.cobertura_nova, teste.cobertura_total, teste.scripts_ok, teste.pendencia),
+                         (Decimal("91.50"), Decimal("80.20"), 18, True))
+        self.assertEqual(teste.indicador, "vermelho")  # tem pendência
+        # Já existe teste do módulo no projeto: ignorado.
+        self.enviar("testes", [linha])
+        self.assertEqual(self.client.get(reverse("argus:importar_painel", args=["testes"])).context["linhas"][0]["situacao"], "existe")
+
+    def test_teste_iniciado_exige_analista_na_gravacao(self):
+        linha = {"projeto": "HU1", "modulo": "SYS2583", "horas": "8", "status": "Iniciado", "data_inicio": "10/12/2026"}
+        self.enviar("testes", [linha])
+        painel = self.client.get(reverse("argus:importar_painel", args=["testes"]))
+        self.assertTrue(painel.context["linhas"][0]["avisos"])  # na prévia: só um aviso
+        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar"})
+        self.assertEqual(self.resultado()[2]["situacao"], "erro")
+        self.assertEqual(RegistroTeste.objects.count(), 0)
+        self.assertEqual(Acao.objects.count(), 0)  # transação por linha: nada ficou pela metade
+        self.enviar("testes", [linha])
+        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar", "analista_2": str(self.outro.pk)})
+        self.assertEqual(RegistroTeste.objects.get().status, "INICIADO")
+
+    def test_leitura_csv_e_erros_de_arquivo(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        resposta = self.client.post(reverse("argus:importar_enviar", args=["modulos"]), {"arquivo": _planilha(
+            "modulos", [], csv_texto="Nome*;Linguagem*;Título*\nSYS0007;COBOL;Via CSV\n")})
+        self.assertRedirects(resposta, reverse("argus:importar_resultado"))
+        self.assertTrue(Modulo.objects.filter(nome="SYS0007").exists())
+        faltando = SimpleUploadedFile("x.csv", "Nome*;Linguagem*\nA;COBOL\n".encode(), content_type="text/csv")
+        resposta = self.client.post(reverse("argus:importar_enviar", args=["modulos"]), {"arquivo": faltando}, follow=True)
+        self.assertContains(resposta, "Colunas obrigatórias ausentes")
+        invalido = SimpleUploadedFile("x.pdf", b"%PDF", content_type="application/pdf")
+        resposta = self.client.post(reverse("argus:importar_enviar", args=["modulos"]), {"arquivo": invalido}, follow=True)
+        self.assertContains(resposta, "Formato não aceito")
+
+    def test_percentual_formatado_no_excel_e_data(self):
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from openpyxl import Workbook
+
+        from argus.servicos import importacao
+
+        wb = Workbook()
+        ws = wb.active
+        ws.append([c.cabecalho for c in importacao.ENTIDADES["testes"].colunas])
+        ws.append(["HU1", "SYS2583", 8, None, None, date(2026, 12, 10)] + [None] * 10)
+        ws["K2"] = 0.915  # coluna % cobertura nova
+        ws["K2"].number_format = "0.0%"
+        buf = io.BytesIO()
+        wb.save(buf)
+        linhas = importacao.ler_arquivo(SimpleUploadedFile("t.xlsx", buf.getvalue()), importacao.ENTIDADES["testes"])
+        self.assertEqual((linhas[0]["v"]["cobertura_nova"], linhas[0]["v"]["data_inicio"]), ("91.5", "2026-12-10"))
+
+
+class ImportacaoPermissaoEAjudaTestes(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("inicializar_argus", verbosity=0)
+        Usuario = get_user_model()
+        cls.usuarios = {}
+        for nivel in (1, 2, 3):
+            u = Usuario.objects.create_user(f"n{nivel}", password="senha-forte-123")
+            Analista.objects.create(nome=f"Analista {nivel}", cargo="A", usuario=u, nivel_acesso=nivel)
+            cls.usuarios[nivel] = u
+        cls.sem_vinculo = Usuario.objects.create_user("semv", password="senha-forte-123")
+
+    def test_so_quem_inclui_registros_importa(self):
+        for nivel, esperado in ((1, 200), (2, 200), (3, 302)):
+            self.client.force_login(self.usuarios[nivel])
+            self.assertEqual(self.client.get(reverse("argus:importar")).status_code, esperado, nivel)
+            self.assertEqual(self.client.get(reverse("argus:importar_modelo", args=["acoes"])).status_code, esperado, nivel)
+        self.client.force_login(self.sem_vinculo)
+        self.assertEqual(self.client.post(reverse("argus:importar_enviar", args=["modulos"])).status_code, 302)
+        self.assertEqual(self.client.get(reverse("argus:importar_modelo", args=["inexistente"])).status_code, 404)
+        self.client.force_login(self.usuarios[1])
+        self.assertEqual(self.client.get(reverse("argus:importar_modelo", args=["inexistente"])).status_code, 404)
+
+    def test_ajuda_abre_todas_as_secoes_busca_e_link_contextual(self):
+        from argus import ajuda
+
+        self.client.force_login(self.sem_vinculo)  # ajuda é de todos os usuários logados
+        self.assertEqual(self.client.get(reverse("argus:ajuda")).status_code, 200)
+        for secao in ajuda.SECOES:
+            resposta = self.client.get(reverse("argus:ajuda_secao", args=[secao["slug"]]))
+            self.assertEqual(resposta.status_code, 200, secao["slug"])
+            self.assertContains(resposta, secao["titulo"])
+        self.assertEqual(self.client.get(reverse("argus:ajuda_secao", args=["nao-existe"])).status_code, 404)
+        achou = self.client.get(reverse("argus:ajuda"), {"q": "TIMEBOX"}).context["resultados"]
+        self.assertIn("acoes", [s["slug"] for s, _ in achou])
+        self.assertEqual(self.client.get(reverse("argus:ajuda"), {"q": "zzzqqq"}).context["resultados"], [])
+        self.assertContains(self.client.get(reverse("argus:acoes")), reverse("argus:ajuda_secao", args=["acoes"]))
+        self.assertContains(self.client.get(reverse("argus:ajuda_secao", args=["importacao"])), "Módulo guia")

@@ -1,0 +1,10 @@
+<h2>Parâmetros (Cadastros › Parâmetros)</h2>
+<p>Definem quando a cobertura de um teste é satisfatória: <strong>código novo</strong> acima de um percentual (hoje 84%) e <strong>código total/pré-existente</strong> acima de outro (hoje 74%). Só o nível 1 altera; os demais consultam. A mudança vale na hora para a bolinha dos testes, o Painel e o relatório PDF.</p>
+<h2>Administração (staff)</h2>
+<p>Quem é <em>staff</em> ou superusuário do Django acessa <strong>Administração</strong>, onde ficam:</p>
+<ul>
+  <li><strong>Sistemas</strong>: siglas de 3 letras dos sistemas de negócio (necessárias para os módulos mainframe).</li>
+  <li><strong>Feriados</strong>: os nacionais e de Brasília já vêm carregados; inclua outras datas sem expediente. A recarga de anos é feita por <code>python manage.py carregar_feriados --de 2027 --ate 2040</code>.</li>
+  <li><strong>Tipos de ação</strong>: lista editável (o código TESTAR é fixo).</li>
+  <li><strong>Usuários</strong>: criação de logins e senhas (mínimo de 10 caracteres). Depois, vincule o usuário a um analista.</li>
+</ul>

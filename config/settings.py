@@ -68,6 +68,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "argus.acesso.contexto_acesso",
+                "argus.ajuda.contexto_ajuda",
             ],
         },
     },

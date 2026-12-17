@@ -1,0 +1,28 @@
+<p>O <strong>Argus Inspect</strong> documenta o ciclo de inspeção de módulos e pacotes antes da implantação em produção. Ele
+<strong>registra</strong> o que foi feito; não controla versões nem move módulos entre ambientes. Substitui a planilha de controle.</p>
+
+<h2>O caminho de um módulo</h2>
+<ol>
+  <li><strong>Projeto</strong>: a demanda (HU ou atividade) que motiva o trabalho.</li>
+  <li><strong>Módulo</strong>: o programa ou componente que será alterado.</li>
+  <li><strong>Ação</strong>: o trabalho de um analista sobre um módulo dentro do projeto (implementar, alterar, testar…).</li>
+  <li><strong>Teste</strong>: nasce junto com a ação do tipo Testar e guarda scripts, coberturas e pendências.</li>
+  <li><strong>Inspeção</strong>: junta projeto + módulo, as ações, o teste, o pacote e os responsáveis, com um status próprio até a produção.</li>
+  <li><strong>Pacote</strong>: agrupa os módulos de uma requisição de implantação. A ação nasce antes do pacote.</li>
+</ol>
+
+<h2>Por onde começar numa instalação nova</h2>
+<div class="passo"><strong>1.</strong> Em <em>Administração › Sistemas</em>, cadastre as siglas de 3 letras dos sistemas de negócio (os módulos mainframe começam pela sigla).</div>
+<div class="passo"><strong>2.</strong> Cadastre os <strong>analistas</strong> e vincule cada um a um usuário (veja <a href="{% url 'argus:ajuda_secao' 'acesso' %}">Níveis de acesso</a>).</div>
+<div class="passo"><strong>3.</strong> Cadastre ou <a href="{% url 'argus:ajuda_secao' 'importacao' %}">importe</a> os módulos e crie o projeto.</div>
+<div class="passo"><strong>4.</strong> Registre as ações, acompanhe os testes, crie a inspeção e, por fim, o pacote.</div>
+
+<h2>O menu</h2>
+<table class="table table-argus table-sm"><tbody>
+<tr><th>Painel</th><td>Visão geral e gráficos, com filtro por projeto.</td></tr>
+<tr><th>Inspeções, Ações, Testes, Pacotes</th><td>Listas com filtros; clique numa linha para o detalhe.</td></tr>
+<tr><th>Cadastros</th><td>Projetos, módulos, analistas e parâmetros.</td></tr>
+<tr><th>Importar</th><td>Carga em lote por Excel ou CSV (quem pode incluir registros).</td></tr>
+<tr><th>Ajuda</th><td>Esta central; o botão abre a seção da tela em que você está.</td></tr>
+</tbody></table>
+<p class="small text-secondary">O que aparece no menu depende do seu <a href="{% url 'argus:ajuda_secao' 'acesso' %}">nível de acesso</a>.</p>

@@ -1,0 +1,20 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Resultado da importação{% endblock %}
+{% block conteudo %}
+<h1 class="h4 titulo-secao mb-3"><i class="bi bi-clipboard-data"></i> Resultado da importação — {{ resultado.rotulo }}</h1>
+<p class="text-secondary">Arquivo <strong>{{ resultado.arquivo }}</strong>.</p>
+<div class="row g-3 mb-3">
+  <div class="col-sm-4"><div class="card card-argus"><div class="card-body"><div class="display-6 text-success">{{ contagem.criado }}</div>incluído(s)</div></div></div>
+  <div class="col-sm-4"><div class="card card-argus"><div class="card-body"><div class="display-6">{{ contagem.ignorado }}</div>ignorado(s) — já existiam ou repetidos</div></div></div>
+  <div class="col-sm-4"><div class="card card-argus"><div class="card-body"><div class="display-6 text-danger">{{ contagem.erro }}</div>com erro — não importado(s)</div></div></div>
+</div>
+<div class="card card-argus"><div class="table-responsive"><table class="table table-argus table-sm mb-0">
+  <thead><tr><th>Linha</th><th>Registro</th><th>Situação</th><th>Detalhe</th></tr></thead>
+  <tbody>{% for i in itens %}<tr><td>{{ i.n }}</td><td>{{ i.descricao }}</td>
+    <td>{% if i.situacao == 'criado' %}<span class="badge bg-success">Incluído</span>{% elif i.situacao == 'ignorado' %}<span class="badge bg-secondary">Ignorado</span>{% else %}<span class="badge bg-danger">Erro</span>{% endif %}</td>
+    <td class="small">{% for m in i.mensagens %}<div>{{ m }}</div>{% endfor %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="d-flex flex-wrap gap-2 mt-3">
+  <a class="btn-argus" href="{% url 'argus:importar' %}"><i class="bi bi-upload"></i> Nova importação</a>
+</div>
+{% endblock %}

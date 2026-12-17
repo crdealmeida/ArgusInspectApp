@@ -1,0 +1,14 @@
+<p>O pacote agrupa os módulos de uma <strong>requisição de implantação</strong>.</p>
+<ul>
+  <li><strong>Número da requisição</strong>: único, até 30 caracteres.</li>
+  <li><strong>Sistema</strong>: escolhido entre as siglas cadastradas. Módulos de sistemas diferentes podem estar no mesmo pacote.</li>
+  <li><strong>Módulos</strong>: pelo menos um, e só entram módulos que <strong>já têm ação registrada</strong> (a ação nasce antes do pacote).</li>
+  <li><strong>Módulo guia</strong>: se informado, precisa estar entre os módulos do pacote.</li>
+  <li><strong>Data prevista</strong>: se informada, o <strong>horário</strong> é obrigatório.</li>
+</ul>
+<h2>Status</h2>
+<p>Pendente, Implantado e Cancelado (cancelar exige justificativa). Pacotes pendentes com data a partir de hoje aparecem em “Próximas implantações” no Painel.</p>
+<h2>Vínculo com a inspeção</h2>
+<p>É na inspeção que se escolhe o pacote; os status “Pendente de aprovação pelo comitê CCM” e “Implantado em produção” exigem pacote.</p>
+<h2>Importar vários</h2>
+<p>Use <a href="{% url 'argus:ajuda_secao' 'importacao' %}">Importar › Pacotes</a>. Pacote cuja requisição já existe é ignorado.</p>

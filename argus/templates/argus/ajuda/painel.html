@@ -1,0 +1,20 @@
+<h2>Filtro por projeto</h2>
+<p>No topo do Painel, escolha um projeto em <strong>Projeto</strong> e clique em <em>Filtrar</em>. Os números por status, as ações em atraso, as bolinhas dos testes
+e as próximas implantações passam a valer só para ele. Os números são links: abrem a lista já filtrada pelo mesmo projeto. <em>Limpar</em> volta para todos os projetos.</p>
+
+<h2>Cartões</h2>
+<ul>
+  <li><strong>Ações por status</strong> e <strong>Inspeções por status</strong>: quantidades atuais.</li>
+  <li><strong>Em atraso</strong>: ação em andamento ou bloqueada cujo fim previsto já passou. Não é um status, é um indicador calculado.</li>
+  <li><strong>Próximas implantações</strong>: pacotes pendentes com data prevista a partir de hoje.</li>
+  <li><strong>Testes</strong>: quantas bolinhas verdes, vermelhas e cinzas (veja <a href="{% url 'argus:ajuda_secao' 'testes' %}">Testes e cobertura</a>).</li>
+</ul>
+
+<h2>Gráficos (com um projeto escolhido)</h2>
+<h3>Ações concluídas por data de conclusão</h3>
+<p>Uma coluna por dia, com a quantidade de ações concluídas nele. Ações invalidadas ficam de fora.</p>
+<h3>Ocupação dos analistas no período do projeto</h3>
+<p>Linha do tempo por analista, do início da primeira ação até a conclusão da última. Ações ainda abertas vão até hoje (linha tracejada).
+Cada faixa é uma ação: <strong>cheia</strong> = concluída; <strong>vazada</strong> = em curso ou interrompida. Ações simultâneas do mesmo analista ficam em linhas separadas.</p>
+<p>O percentual ao lado do nome é a parte dos <strong>dias úteis</strong> do período em que o analista teve ao menos uma ação em curso. Fins de semana e feriados cadastrados não contam.</p>
+<p class="small text-secondary">Passe o mouse (ou use Tab) sobre uma barra para ver os detalhes. Abaixo de cada gráfico há “Ver como tabela”.</p>

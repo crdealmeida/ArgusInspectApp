@@ -1,0 +1,14 @@
+<p>O acesso depende do <strong>nível do analista</strong> vinculado ao seu usuário. O vínculo e o nível são definidos no cadastro de analistas (nível 1) e o usuário é criado na Administração.</p>
+<table class="table table-argus table-sm"><thead><tr><th>Situação</th><th>O que pode</th></tr></thead><tbody>
+<tr><td>Usuário sem vínculo com analista (ou analista inativo)</td><td>Só consulta inspeções e ações, em um painel de consulta.</td></tr>
+<tr><td>Nível 1</td><td>Acesso total, inclusive cadastro de analistas e parâmetros.</td></tr>
+<tr><td>Nível 2</td><td>Tudo, exceto cadastro de analistas (só vê nome, cargo e horas por dia) e parâmetros (só consulta).</td></tr>
+<tr><td>Nível 3</td><td>Consulta tudo e altera <strong>somente</strong> inspeções, testes e ações ligados a ele. Não inclui registros.</td></tr>
+</tbody></table>
+<h2>O que é “ligado a ele” (nível 3)</h2>
+<ul>
+  <li><strong>Ação</strong>: ele é o responsável; ou está pendente sem responsável (ele pode assumi-la).</li>
+  <li><strong>Teste</strong>: ele é o responsável pelo teste ou pela ação Testar.</li>
+  <li><strong>Inspeção</strong>: ele atuou em alguma ação ou teste daquele módulo no projeto.</li>
+</ul>
+<p>As listas de ações e testes têm o filtro <strong>Só os meus</strong>. A importação em lote exige poder incluir registros (níveis 1 e 2). O superusuário do Django vale como nível 1.</p>

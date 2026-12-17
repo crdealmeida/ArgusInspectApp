@@ -1,0 +1,23 @@
+<p>Uma ação é o trabalho de <strong>um analista por vez</strong> sobre um módulo, dentro de um projeto. Tem um tipo (Implementar, Alterar, Incluir, Testar, Analisar, Parametrizar, Liberar, Acompanhar), horas previstas e, quando iniciada, prazo.</p>
+<h2>Status e passagens permitidas</h2>
+<table class="table table-argus table-sm"><thead><tr><th>De</th><th>Para</th></tr></thead><tbody>
+<tr><td>Pendente</td><td>Em andamento, Cancelado, Invalidado</td></tr>
+<tr><td>Em andamento</td><td>Concluído, Bloqueado, Suspenso, Cancelado, Invalidado</td></tr>
+<tr><td>Bloqueado</td><td>Em andamento (só o mesmo analista), Suspenso, Cancelado</td></tr>
+<tr><td>Suspenso</td><td>Em andamento (pode trocar o analista), Pendente, Cancelado</td></tr>
+<tr><td>Concluído</td><td>Em andamento (reabertura, com justificativa)</td></tr>
+</tbody></table>
+<ul>
+  <li><strong>Justificativa obrigatória</strong>: bloquear, suspender, cancelar, invalidar e reabrir.</li>
+  <li><strong>Invalidado</strong> tira a ação das pendências e dos relatórios.</li>
+  <li>Um módulo só pode ter <strong>uma ação em andamento ou bloqueada</strong> por vez.</li>
+</ul>
+<h2>Horas gastas</h2>
+<p>Em múltiplos de 0,5. São informadas ao <strong>concluir</strong>, <strong>bloquear</strong> ou <strong>suspender</strong> (na suspensão, no mínimo 0,5 h; use 0 ao concluir se não houve trabalho). As horas gastas da ação são a soma de todos os apontamentos.</p>
+<h2>Prazo (timebox)</h2>
+<p>Ao iniciar, o Argus grava o início e copia as <strong>horas por dia</strong> do analista. O fim previsto é calculado em <strong>dias úteis</strong> (sem fins de semana e feriados nacionais e de Brasília), contando o dia do início como o primeiro.
+Voltar de Suspenso para Pendente zera o prazo, mas as horas já gastas continuam. Ao retomar, o novo prazo usa o <strong>saldo</strong> de horas (previstas menos gastas, mínimo 0,5 h).</p>
+<h2>Em atraso</h2>
+<p>Indicador calculado: ação em andamento ou bloqueada com o fim previsto vencido. Não é um status.</p>
+<h2>Importar várias</h2>
+<p>Use <a href="{% url 'argus:ajuda_secao' 'importacao' %}">Importar › Ações</a>. As ações importadas nascem <strong>Pendentes</strong>; o analista é vinculado no painel da importação, e iniciar, bloquear ou concluir é feito na tela da ação, para o prazo e o histórico ficarem corretos.</p>

@@ -118,3 +118,10 @@ a.link-linha:hover { color: var(--argus-ouro); }
 .g-chave { display: inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: middle; border: 1.5px solid #338ced; }
 .g-chave-fechada { background: #338ced; }
 .g-chave-aberta { background: rgba(51, 140, 237, .3); }
+
+/* Ajuda: texto corrido com respiro e tabelas no estilo do app */
+.ajuda h2 { font-size: 1.1rem; margin-top: 1.6rem; color: var(--argus-ouro); }
+.ajuda h3 { font-size: 1rem; margin-top: 1.2rem; }
+.ajuda p, .ajuda li { line-height: 1.55; }
+.ajuda .passo { border-left: 3px solid var(--argus-ouro); padding-left: .9rem; margin: .8rem 0; }
+.ajuda table { font-size: .9rem; }

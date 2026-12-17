@@ -57,6 +57,10 @@ pg_dump -U argus_app -h localhost -F c -f argus_AAAAMMDD.backup argus
 Agende diariamente e guarde fora do servidor. O `.env` também precisa de cópia segura,
 porque contém a chave secreta e a senha do banco.
 
+## Importação e ajuda
+
+Menu **Importar**: modelos Excel/CSV de módulos, pacotes, testes e ações. Menu **Ajuda**: manual do sistema com busca. Requer `openpyxl` (instalado por `atualizar.bat`/`instalar`).
+
 ## Testes automatizados
 ```
 .venv\Scripts\python manage.py test argus      (Windows)

@@ -24,6 +24,7 @@
         <li class="nav-item"><a class="nav-link {% if 'acao' in u %}active{% endif %}" href="{% url 'argus:acoes' %}"><i class="bi bi-list-task"></i> Ações</a></li>
         {% if perfil|pode:"teste" %}<li class="nav-item"><a class="nav-link {% if 'teste' in u %}active{% endif %}" href="{% url 'argus:testes' %}"><i class="bi bi-clipboard-check"></i> Testes</a></li>{% endif %}
         {% if perfil|pode:"pacote" %}<li class="nav-item"><a class="nav-link {% if 'pacote' in u %}active{% endif %}" href="{% url 'argus:pacotes' %}"><i class="bi bi-box-seam"></i> Pacotes</a></li>{% endif %}
+        {% if perfil|pode:"modulo:incluir" %}<li class="nav-item"><a class="nav-link {% if 'importar' in u %}active{% endif %}" href="{% url 'argus:importar' %}"><i class="bi bi-upload"></i> Importar</a></li>{% endif %}
         {% if perfil|pode:"projeto" %}<li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-folder2"></i> Cadastros</a>
           <ul class="dropdown-menu">
@@ -36,6 +37,7 @@
       </ul>
       {% endwith %}
       <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link {% if 'ajuda' in u %}active{% endif %}" href="{{ ajuda_url }}" title="Ajuda desta tela"><i class="bi bi-question-circle"></i> Ajuda</a></li>
         {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-gear"></i> Administração</a></li>{% endif %}
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-circle"></i> {{ user.get_username }}</a>

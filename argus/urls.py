@@ -3,6 +3,8 @@
 from django.urls import path
 
 from argus import views as v
+from argus import views_ajuda as va
+from argus import views_importacao as vi
 
 app_name = "argus"
 
@@ -11,6 +13,13 @@ urlpatterns = [
     path("analistas/", v.AnalistaLista.as_view(), name="analistas"),
     path("analistas/novo/", v.AnalistaNovo.as_view(), name="analista_novo"),
     path("analistas/<int:pk>/editar/", v.AnalistaEditar.as_view(), name="analista_editar"),
+    path("ajuda/", va.AjudaIndice.as_view(), name="ajuda"),
+    path("ajuda/<slug:slug>/", va.AjudaSecao.as_view(), name="ajuda_secao"),
+    path("importar/", vi.ImportarIndice.as_view(), name="importar"),
+    path("importar/resultado/", vi.ImportarResultado.as_view(), name="importar_resultado"),
+    path("importar/<slug:tipo>/modelo/", vi.ImportarModelo.as_view(), name="importar_modelo"),
+    path("importar/<slug:tipo>/enviar/", vi.ImportarEnviar.as_view(), name="importar_enviar"),
+    path("importar/<slug:tipo>/painel/", vi.ImportarPainel.as_view(), name="importar_painel"),
     path("parametros/", v.ParametrosEditar.as_view(), name="parametros"),
     path("modulos/", v.ModuloLista.as_view(), name="modulos"),
     path("modulos/novo/", v.ModuloNovo.as_view(), name="modulo_novo"),

@@ -146,7 +146,18 @@ no cadastro de analistas). Grupos do Django não são mais usados nas telas.
   mouse ou focar e versão em tabela ("Ver como tabela"). Cor: azul da paleta; ação concluída = cheio,
   em curso ou interrompida = vazado.
 
-## 11. Técnica
+## 11. Importação em lote e ajuda (17/12/2026)
+
+- Importa **módulos, pacotes, testes e ações** de .xlsx ou .csv (limites: 5 MB, 5.000 linhas). Exige poder *incluir* o recurso (níveis 1 e 2).
+- Modelos gerados pelo sistema; colunas obrigatórias com `*` no título; a aba "Instruções" documenta as colunas.
+- **Chave de existência** (registro existente é ignorado, nunca atualizado): módulo = nome (sem diferenciar caixa); pacote = requisição; teste = projeto + módulo com ação Testar não cancelada/invalidada; ação = projeto + módulo + tipo (idem).
+- Cada linha grava em transação própria: erro em uma não bloqueia as demais; o resultado lista o motivo por linha.
+- Módulos e pacotes gravam direto; testes e ações passam por um **painel de vínculo de analista** (por linha ou "mesmo analista para todas"), com prévia antes de gravar.
+- Ações importadas nascem **Pendentes**; ação do tipo Testar não entra pela planilha de ações. A ação Testar criada pela planilha de testes também nasce Pendente.
+- Projeto é localizado pelo número identificador (erro se ambíguo); analista por nome, apelido ou ID funcional entre os ativos.
+- **Ajuda**: central com índice, busca (sem acento) e 13 seções; o link "Ajuda" do menu abre a seção da tela atual. As colunas das planilhas na ajuda vêm do próprio código.
+
+## 12. Técnica
 - Python 3.12+, Django 5.2 LTS, PostgreSQL (SQLite só para avaliação), Bootstrap 5.3 e
   Bootstrap Icons servidos localmente (funciona sem internet na intranet), Waitress como servidor
   e WhiteNoise para os estáticos.

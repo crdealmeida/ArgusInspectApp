@@ -1,0 +1,12 @@
+<h2>Regras do nome</h2>
+<ul>
+  <li><strong>Nunca</strong> pode ter espaços. O nome é único, sem diferenciar maiúsculas de minúsculas.</li>
+  <li><strong>COBOL, NATURAL e JCL</strong>: de 3 a 8 caracteres, só letras maiúsculas e números. Os <strong>3 primeiros</strong> caracteres são a sigla de um sistema cadastrado; o sistema é preenchido sozinho.
+  A plataforma <em>Alta</em> é sugerida.</li>
+  <li><strong>JAVA e HTML</strong>: até 60 caracteres, aceitam caracteres especiais; o <strong>sistema</strong> é escolhido na tela (ou informado na importação).</li>
+</ul>
+<p class="small text-secondary">Se aparecer “os 3 primeiros caracteres não correspondem a nenhum sistema cadastrado”, cadastre a sigla em <em>Administração › Sistemas</em> (ou corrija o nome).</p>
+<h2>Plataforma</h2>
+<p>Alta, Baixa estático ou Baixa não estático. Pode ser trocada pelo usuário.</p>
+<h2>Importar vários</h2>
+<p>Use <a href="{% url 'argus:ajuda_secao' 'importacao' %}">Importar › Módulos</a>. Módulo que já existe (mesmo nome) é ignorado.</p>

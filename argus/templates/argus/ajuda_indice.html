@@ -1,0 +1,24 @@
+{% extends "argus/base.html" %}
+{% block titulo %}Ajuda{% endblock %}
+{% block conteudo %}
+<h1 class="h4 titulo-secao mb-3"><i class="bi bi-question-circle"></i> Central de ajuda</h1>
+<form method="get" class="d-flex gap-2 mb-4" role="search">
+  <input class="form-control" type="search" name="q" value="{{ consulta }}" placeholder="Buscar na ajuda (ex.: cobertura, importar, timebox)" aria-label="Buscar na ajuda" autofocus>
+  <button class="btn-argus" type="submit"><i class="bi bi-search"></i> Buscar</button>
+</form>
+{% if resultados is not None %}
+  <h2 class="h6 text-secondary mb-3">{{ resultados|length }} resultado(s) para “{{ consulta }}”</h2>
+  <div class="list-group mb-4">
+  {% for secao, trecho in resultados %}
+    <a class="list-group-item list-group-item-action" href="{% url 'argus:ajuda_secao' secao.slug %}"><strong><i class="bi {{ secao.icone }}"></i> {{ secao.titulo }}</strong>
+      <div class="small text-secondary">{{ trecho }}</div></a>
+  {% empty %}<div class="list-group-item text-secondary">Nada encontrado. Tente outra palavra ou veja as seções abaixo.</div>{% endfor %}
+  </div>
+{% endif %}
+<div class="row g-3">
+{% for s in secoes %}
+  <div class="col-md-6 col-xl-4"><a class="card card-argus h-100 text-decoration-none" href="{% url 'argus:ajuda_secao' s.slug %}">
+    <div class="card-body"><h2 class="h6 mb-1"><i class="bi {{ s.icone }}"></i> {{ s.titulo }}</h2><p class="small text-secondary mb-0">{{ s.resumo }}</p></div></a></div>
+{% endfor %}
+</div>
+{% endblock %}

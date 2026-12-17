@@ -1,0 +1,13 @@
+<p>Na tela do projeto, o botão <strong>Gerar relatório</strong> baixa um PDF de apoio do projeto aberto. O arquivo se chama <em>ID – título – data e hora</em>.pdf, sem caracteres que o Windows não aceita.</p>
+<h2>Seções</h2>
+<ol>
+  <li><strong>Projeto</strong>: identificador, título, descrição e data de implantação (quando preenchida), com um resumo de pendências.</li>
+  <li><strong>Equipe</strong>: cada analista, a data da primeira ação (a mais antiga) e a da conclusão da última (a mais recente).</li>
+  <li><strong>Pacotes</strong>: sistema, requisição, módulo guia, quantidade de módulos e data prevista (ou “não definida”), por módulo guia; abaixo, os módulos de cada requisição separados por ponto e vírgula.</li>
+  <li><strong>Testes</strong>: módulo, status, percentuais, resultado (Satisfatório ou Não satisfatório) e analista, por analista e módulo.</li>
+  <li><strong>Pendências</strong>: inspeções não implantadas, ações não concluídas e uma remissão aos testes da seção 4.</li>
+</ol>
+<h2>Quando aparece “Requer atenção”</h2>
+<p>O símbolo de atenção e o texto vermelho marcam: inspeção não implantada; ação não concluída (exceto invalidada); teste não finalizado ou com cobertura não satisfatória. Teste cancelado é tratado como invalidado.</p>
+<p>O resultado é <strong>Satisfatório</strong> quando o % novo é maior que o mínimo e o % total é maior que o mínimo definidos em <em>Cadastros › Parâmetros</em>. Teste sem percentuais aparece como “Sem cobertura”.</p>
+<p class="small text-secondary">O rodapé traz o título do projeto, “Página X de Y” e a data e hora da geração.</p>

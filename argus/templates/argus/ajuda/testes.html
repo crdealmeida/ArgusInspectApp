@@ -1,0 +1,19 @@
+<h2>Registro de teste</h2>
+<p>É criado automaticamente junto com a ação do tipo <strong>Testar</strong>. Guarda os scripts codificados e OK, as coberturas, a pendência e as datas. O status do teste é <strong>independente</strong> do status da ação.</p>
+<table class="table table-argus table-sm"><thead><tr><th>Status do teste</th><th>Regra</th></tr></thead><tbody>
+<tr><td>Incluído</td><td>Ponto de partida.</td></tr>
+<tr><td>Iniciado, Em andamento</td><td>A partir de Iniciado, o <strong>analista responsável</strong> e a <strong>data de início</strong> são obrigatórios.</td></tr>
+<tr><td>Suspenso, Cancelado</td><td>Exigem justificativa.</td></tr>
+<tr><td>Concluído</td><td>Exige a <strong>data de finalização</strong>. Pode ser reaberto.</td></tr>
+</tbody></table>
+
+<h2>Cobertura e a bolinha</h2>
+<p>Há três percentuais: código <strong>novo</strong>, <strong>pré-existente</strong> e <strong>total</strong>. A data de atualização da cobertura muda sozinha quando um percentual muda.</p>
+<ul>
+  <li><span class="badge bg-success">verde</span> cobertura do código novo <strong>acima</strong> do mínimo, cobertura total <strong>acima</strong> do mínimo, todos os scripts OK e sem pendência;</li>
+  <li><span class="badge bg-danger">vermelha</span> qualquer uma dessas condições falhou;</li>
+  <li><span class="badge bg-secondary">cinza</span> sem percentuais informados.</li>
+</ul>
+<p>Os mínimos ficam em <strong>Cadastros › Parâmetros</strong> (hoje: código novo acima de 84% e total acima de 74%). “Acima” é estrito: exatamente 84% ainda é vermelha.</p>
+<h2>Importar vários</h2>
+<p>Use <a href="{% url 'argus:ajuda_secao' 'importacao' %}">Importar › Testes</a>: cada linha cria a ação Testar e o registro de teste com os dados da planilha.</p>

@@ -1,0 +1,31 @@
+<h2>Cadastro de módulos</h2>
+<dl>
+<dt>“Os 3 primeiros caracteres não correspondem a nenhum sistema cadastrado”</dt><dd>Cadastre a sigla em Administração › Sistemas ou corrija o nome do módulo. Vale também na importação.</dd>
+<dt>“O nome do módulo não pode ter espaços”</dt><dd>Remova os espaços; use letras, números e, nos módulos JAVA/HTML, caracteres especiais.</dd>
+<dt>“Já existe um módulo com esse nome”</dt><dd>O nome é único sem diferenciar maiúsculas de minúsculas. Na importação a linha é ignorada, não é erro.</dd>
+</dl>
+<h2>Ações e testes</h2>
+<dl>
+<dt>“O módulo já está com outra ação em andamento/bloqueada”</dt><dd>Só um analista atua por vez. Conclua, suspenda ou cancele a outra ação primeiro.</dd>
+<dt>“Informe as horas gastas”</dt><dd>Ao concluir, bloquear ou suspender, informe horas em múltiplos de 0,5 (use 0 se não houve trabalho; na suspensão, no mínimo 0,5).</dd>
+<dt>“Obrigatório a partir do status Iniciado” (teste)</dt><dd>Informe o analista responsável e a data de início.</dd>
+<dt>“Ação bloqueada só pode ser retomada pelo mesmo analista”</dt><dd>Para trocar de analista, suspenda a ação e retome com outro.</dd>
+</dl>
+<h2>Pacotes e inspeções</h2>
+<dl>
+<dt>O módulo não aparece na lista do pacote</dt><dd>Só entram módulos que já têm ação registrada. Registre a ação antes.</dd>
+<dt>“O módulo guia precisa estar entre os módulos do pacote”</dt><dd>Inclua o guia na lista de módulos.</dd>
+<dt>Não consigo marcar “Pendente CCM” ou “Implantado”</dt><dd>Vincule um pacote à inspeção primeiro.</dd>
+</dl>
+<h2>Acesso</h2>
+<dl>
+<dt>“Seu nível de acesso não permite esta operação”</dt><dd>Peça a um analista de nível 1 para ajustar seu nível ou seu vínculo (veja Níveis de acesso).</dd>
+<dt>Não vejo o menu Importar, Testes ou Pacotes</dt><dd>Seu usuário não tem vínculo com analista, ou seu nível não inclui esse recurso.</dd>
+</dl>
+<h2>Importação</h2>
+<dl>
+<dt>“Colunas obrigatórias ausentes”</dt><dd>Use a planilha modelo e não apague nem renomeie os títulos.</dd>
+<dt>“Projeto não encontrado” / “Módulo não encontrado”</dt><dd>Eles precisam estar cadastrados antes. O projeto é procurado pelo número identificador (HU/atividade).</dd>
+<dt>“Módulos ainda sem ação registrada” (pacote)</dt><dd>Importe ou registre as ações dos módulos antes de importar o pacote.</dd>
+<dt>Importei duas vezes: duplicou?</dt><dd>Não. Registros que já existem são ignorados; a segunda carga só mostra “ignorado”.</dd>
+</dl>
