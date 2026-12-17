@@ -25,7 +25,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from argus.models import (
-    Acao, Analista, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
+    Acao, Analista, Modulo, Pacote, RegistroTeste, Sistema, TipoAcao,
     validar_multiplo_meia_hora,
 )
 from argus.servicos import status as servico
@@ -127,8 +127,6 @@ def _entidades():
             Coluna("data_prevista", "Data prevista de implantação", False, "dd/mm/aaaa. Se informada, o horário é obrigatório.",
                    "18/01/2027", "data", aliases=("data prevista", "data implantacao")),
             Coluna("horario", "Horário previsto", False, "hh:mm.", "22:00", "hora", aliases=("hora", "horario previsto de implantacao")),
-            Coluna("projeto", "Projeto", False, "Número identificador (HU/atividade). Se informado, as inspeções que já "
-                   "existem desse projeto para os módulos do pacote ficam vinculadas a ele.", "HU-4821"),
             Coluna("observacao", "Observação", False, "Texto livre.", ""),
         ),
         "número da requisição",
@@ -136,7 +134,6 @@ def _entidades():
     testes = Entidade(
         "testes", "Testes", "teste", "importacao", "bi-clipboard-check",
         (
-            Coluna("projeto", "Projeto", True, "Número identificador (HU/atividade) de um projeto já cadastrado.", "HU-4821"),
             Coluna("modulo", "Módulo", True, "Nome de um módulo já cadastrado.", "ALRPS001"),
             Coluna("horas", "Horas planejadas", True, "Múltiplos de 0,5 (ex.: 8 ou 4,5). Vão para a ação TESTAR criada junto.",
                    "8", "numero", aliases=("horas previstas",)),
@@ -158,13 +155,12 @@ def _entidades():
             Coluna("descricao_pendencia", "Descrição da pendência", False, "Obrigatória se houver pendência.", ""),
             Coluna("observacao", "Observação", False, "Texto livre.", "", aliases=("observacoes",)),
         ),
-        "projeto + módulo (já existe uma ação TESTAR do módulo no projeto, que não esteja cancelada nem invalidada)",
+        "projeto escolhido no painel + módulo (já existe uma ação TESTAR do módulo no projeto, que não esteja cancelada nem invalidada)",
         vincula_analista=True,
     )
     acoes = Entidade(
         "acoes", "Ações", "ação", "importacao", "bi-list-task",
         (
-            Coluna("projeto", "Projeto", True, "Número identificador (HU/atividade) de um projeto já cadastrado.", "HU-4821"),
             Coluna("modulo", "Módulo", True, "Nome de um módulo já cadastrado.", "ALRPS001"),
             Coluna("tipo", "Ação", True, "Tipo de ação (código ou nome). Testar tem importação própria.",
                    "Alterar", aliases=("tipo", "tipo de acao")),
@@ -173,7 +169,7 @@ def _entidades():
             Coluna("analista", "Analista", False, "Nome, apelido ou ID funcional. Se não vier, ou não for encontrado, "
                    "você escolhe no painel de vínculo.", "Maria Souza"),
         ),
-        "projeto + módulo + tipo de ação (já existe ação desse tipo no módulo e projeto, que não esteja cancelada nem invalidada)",
+        "projeto escolhido no painel + módulo + tipo de ação (já existe ação desse tipo no módulo e projeto, que não esteja cancelada nem invalidada)",
         vincula_analista=True,
     )
     return {e.slug: e for e in (modulos, pacotes, testes, acoes)}
@@ -387,6 +383,7 @@ class Contexto:
     def __init__(self):
         self.vistos = set()
         self._cache = {}
+        self.projeto_escolhido = None   # projeto único da carga, escolhido no painel (testes e ações)
 
     def _uma_vez(self, chave, fabrica):
         if chave not in self._cache:
@@ -411,15 +408,6 @@ class Contexto:
             acoes = Acao.objects.filter(modulo=OuterRef("pk")).exclude(status=Acao.Status.INVALIDADO)
             return set(Modulo.objects.filter(Exists(acoes)).values_list("pk", flat=True))
         return self._uma_vez("com_acao", carregar)
-
-    @property
-    def projetos(self):
-        def carregar():
-            mapa = {}
-            for p in Projeto.objects.all():
-                mapa.setdefault(norm(p.numero_identificador), []).append(p)
-            return mapa
-        return self._uma_vez("projetos", carregar)
 
     @property
     def tipos(self):
@@ -457,14 +445,6 @@ class Contexto:
         return self._uma_vez("testes", carregar)
 
     # buscas que devolvem (objeto, mensagem de erro)
-    def projeto(self, texto):
-        achados = self.projetos.get(norm(texto), [])
-        if not achados:
-            return None, f"Projeto “{texto}” não encontrado."
-        if len(achados) > 1:
-            return None, f"Há mais de um projeto com o identificador “{texto}”; ajuste os cadastros para importar."
-        return achados[0], None
-
     def modulo(self, texto):
         m = self.modulos.get(texto.strip().lower())
         return (m, None) if m else (None, f"Módulo “{texto}” não encontrado.")
@@ -554,7 +534,7 @@ def _analisar_pacote(v, ctx, **_):
         erros.append(f"Módulo guia “{v['modulo_guia']}” não encontrado.")
     elif guia not in modulos and not (inexistentes or sem_acao):
         erros.append("O módulo guia precisa estar na lista de módulos do pacote.")
-    data = hora = projeto = None
+    data = hora = None
     try:
         if v.get("data_prevista", "").strip():
             data = _data(v["data_prevista"], "Data prevista")
@@ -564,10 +544,6 @@ def _analisar_pacote(v, ctx, **_):
             erros.append("Horário previsto é obrigatório quando há data prevista.")
     except ValidationError as exc:
         erros.extend(exc.messages)
-    if v.get("projeto", "").strip():
-        projeto, mensagem = ctx.projeto(v["projeto"])
-        if mensagem:
-            erros.append(mensagem)
     if erros:
         return _erro(*erros)
     pacote = Pacote(numero_requisicao=req, sistema=sistema, modulo_guia=guia, data_prevista_implantacao=data,
@@ -577,13 +553,14 @@ def _analisar_pacote(v, ctx, **_):
         pacote.clean()
     except ValidationError as exc:
         return _erro(*_mensagens(exc))
-    return Analise("novo", dados={"pacote": pacote, "modulos": modulos, "projeto": projeto})
+    return Analise("novo", dados={"pacote": pacote, "modulos": modulos})
 
 
 def _projeto_e_modulo(v, ctx):
-    projeto, e1 = ctx.projeto(v["projeto"])
-    modulo, e2 = ctx.modulo(v["modulo"])
-    return projeto, modulo, [e for e in (e1, e2) if e]
+    """O projeto vem do painel (não da planilha): evita gravar no projeto errado por erro de digitação."""
+    e1 = None if ctx.projeto_escolhido else "Escolha o projeto no painel antes de importar."
+    modulo, e2 = ctx.modulo(v["modulo"]) if v.get("modulo", "").strip() else (None, None)
+    return ctx.projeto_escolhido, modulo, [e for e in (e1, e2) if e]
 
 
 def _resolver_analista(v, ctx, escolhas, n):
@@ -597,9 +574,7 @@ def _resolver_analista(v, ctx, escolhas, n):
 def _analisar_acao(v, ctx, n=None, escolhas=None, **_):
     entidade = ENTIDADES["acoes"]
     avisos = []
-    projeto, modulo, erros = (None, None, [])
-    if v.get("projeto", "").strip() and v.get("modulo", "").strip():
-        projeto, modulo, erros = _projeto_e_modulo(v, ctx)
+    projeto, modulo, erros = _projeto_e_modulo(v, ctx)
     tipo = ctx.tipos.get(norm(v.get("tipo", ""))) if v.get("tipo", "").strip() else None
     if projeto and modulo and tipo and (projeto.pk, modulo.pk, tipo.pk) in ctx.acoes_existentes:
         return Analise("existe", ["Já existe ação deste tipo para o módulo no projeto; linha ignorada."])
@@ -633,9 +608,7 @@ _STATUS_TESTE = {norm(r): c for c, r in RegistroTeste.Status.choices} | {norm(c)
 
 def _analisar_teste(v, ctx, n=None, escolhas=None, estrito=False, **_):
     entidade = ENTIDADES["testes"]
-    projeto, modulo, erros = (None, None, [])
-    if v.get("projeto", "").strip() and v.get("modulo", "").strip():
-        projeto, modulo, erros = _projeto_e_modulo(v, ctx)
+    projeto, modulo, erros = _projeto_e_modulo(v, ctx)
     if projeto and modulo and (projeto.pk, modulo.pk) in ctx.testes_existentes:
         return Analise("existe", ["Já existe teste deste módulo no projeto; linha ignorada."])
     faltam = _faltando(entidade, v)
@@ -692,14 +665,15 @@ _ANALISADORES = {"modulos": _analisar_modulo, "pacotes": _analisar_pacote, "test
 def descrever(entidade, v):
     """Identificação curta da linha para as telas (a chave que o usuário reconhece)."""
     partes = {
-        "modulos": ("nome",), "pacotes": ("requisicao",), "testes": ("projeto", "modulo"), "acoes": ("projeto", "modulo", "tipo"),
+        "modulos": ("nome",), "pacotes": ("requisicao",), "testes": ("modulo",), "acoes": ("modulo", "tipo"),
     }[entidade.slug]
     return " · ".join(v.get(p, "") for p in partes if v.get(p, ""))
 
 
-def analisar(entidade, linhas, escolhas=None, estrito=False):
-    """Valida sem gravar. Devolve [(linha, Analise)] na ordem do arquivo."""
+def analisar(entidade, linhas, escolhas=None, estrito=False, projeto=None):
+    """Valida sem gravar. Devolve [(linha, Analise)] na ordem do arquivo. `projeto`: Projeto da carga (testes e ações)."""
     ctx = Contexto()
+    ctx.projeto_escolhido = projeto
     funcao = _ANALISADORES[entidade.slug]
     return [(linha, funcao(linha["v"], ctx, n=linha["n"], escolhas=escolhas, estrito=estrito)) for linha in linhas]
 
@@ -720,10 +694,7 @@ def _gravar_pacote(dados, usuario):
     pacote.save()
     pacote.modulos.set(dados["modulos"])
     servico.registrar_historico(pacote, "", pacote.status, usuario, "Inclusão por importação")
-    ligadas = 0
-    if dados["projeto"]:
-        ligadas = Inspecao.objects.filter(projeto=dados["projeto"], modulo__in=dados["modulos"], pacote__isnull=True).update(pacote=pacote)
-    return f"Pacote {pacote.numero_requisicao} incluído" + (f"; {ligadas} inspeção(ões) vinculada(s)." if dados["projeto"] else ".")
+    return f"Pacote {pacote.numero_requisicao} incluído."
 
 
 def _gravar_acao(dados, usuario):
@@ -754,13 +725,13 @@ def _gravar_teste(dados, usuario):
 _GRAVADORES = {"modulos": _gravar_modulo, "pacotes": _gravar_pacote, "testes": _gravar_teste, "acoes": _gravar_acao}
 
 
-def gravar(entidade, linhas, usuario, escolhas=None):
+def gravar(entidade, linhas, usuario, escolhas=None, projeto=None):
     """Grava as linhas novas. Cada linha tem sua transação: erro numa não impede as outras.
 
     Devolve [{"n", "descricao", "situacao": criado|ignorado|erro, "mensagens": [...]}].
     """
     resultado = []
-    for linha, analise in analisar(entidade, linhas, escolhas=escolhas, estrito=True):
+    for linha, analise in analisar(entidade, linhas, escolhas=escolhas, estrito=True, projeto=projeto):
         item = {"n": linha["n"], "descricao": descrever(entidade, linha["v"]), "mensagens": analise.mensagens + analise.avisos}
         if analise.situacao == "existe":
             item["situacao"] = "ignorado"

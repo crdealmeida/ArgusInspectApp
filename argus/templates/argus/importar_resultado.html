@@ -2,7 +2,7 @@
 {% block titulo %}Resultado da importação{% endblock %}
 {% block conteudo %}
 <h1 class="h4 titulo-secao mb-3"><i class="bi bi-clipboard-data"></i> Resultado da importação — {{ resultado.rotulo }}</h1>
-<p class="text-secondary">Arquivo <strong>{{ resultado.arquivo }}</strong>.</p>
+<p class="text-secondary">Arquivo <strong>{{ resultado.arquivo }}</strong>{% if resultado.projeto %} · Projeto <strong>{{ resultado.projeto }}</strong>{% endif %}.</p>
 <div class="row g-3 mb-3">
   <div class="col-sm-4"><div class="card card-argus"><div class="card-body"><div class="display-6 text-success">{{ contagem.criado }}</div>incluído(s)</div></div></div>
   <div class="col-sm-4"><div class="card card-argus"><div class="card-body"><div class="display-6">{{ contagem.ignorado }}</div>ignorado(s) — já existiam ou repetidos</div></div></div>

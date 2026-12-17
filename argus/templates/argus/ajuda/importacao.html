@@ -4,7 +4,7 @@
 <div class="passo"><strong>1. Baixe o modelo.</strong> Em <em>Importar</em>, use <em>Baixar modelo (.xlsx)</em> do tipo desejado (há também .csv). A aba <em>Dados</em> tem os títulos; as colunas com <strong>*</strong> são obrigatórias. A aba <em>Instruções</em> explica cada coluna.</div>
 <div class="passo"><strong>2. Preencha</strong> a partir da linha 2, sem mudar os títulos das colunas. Datas em dd/mm/aaaa, horários em hh:mm, decimais com vírgula ou ponto. Pode salvar como CSV (ponto e vírgula ou vírgula, UTF-8).</div>
 <div class="passo"><strong>3. Envie</strong> o arquivo no cartão do tipo. Limites: 5 MB e 5.000 linhas por arquivo.</div>
-<div class="passo"><strong>4a. Módulos e pacotes</strong> são gravados na hora e aparece o resultado.<br><strong>4b. Testes e ações</strong> abrem antes o <strong>painel de vínculo de analista</strong>.</div>
+<div class="passo"><strong>4a. Módulos e pacotes</strong> são gravados na hora e aparece o resultado.<br><strong>4b. Testes e ações</strong> abrem antes o <strong>painel de projeto e analistas</strong>.</div>
 
 <h2>Registro que já existe é ignorado</h2>
 <p>A carga <strong>nunca altera</strong> o que já está no Argus. A chave de existência é:</p>
@@ -13,9 +13,9 @@
 </tbody></table>
 <p>Linhas repetidas dentro do próprio arquivo também são ignoradas (vale a primeira). Linhas com erro não são importadas; as demais seguem normalmente, e o resultado lista cada linha com o motivo.</p>
 
-<h2>Painel de vínculo de analista (testes e ações)</h2>
-<p>Mostra todas as linhas lidas, com a situação de cada uma (<em>será incluído</em>, <em>já existe</em> ou <em>erro</em>) e uma lista para escolher o <strong>analista</strong>. Se a planilha tem a coluna <em>Analista</em> e o nome (ou apelido, ou ID funcional) bate com um analista ativo, ele já vem escolhido.
-Para dar o mesmo analista a todas as linhas, use <em>Aplicar a todas</em> (por padrão só preenche as que estão vazias). Nada é gravado até clicar em <strong>Importar</strong>; <em>Cancelar</em> descarta a carga.</p>
+<h2>Painel de projeto e analistas (testes e ações)</h2>
+<p>O <strong>projeto não vai na planilha</strong>: você o escolhe no painel, uma vez, e ele vale para todas as linhas da carga (por isso a planilha traz só o módulo). Sem projeto escolhido nada é conferido nem gravado; para testar outro projeto, faça outra carga. Mostra todas as linhas lidas, com a situação de cada uma (<em>será incluído</em>, <em>já existe</em> ou <em>erro</em>) e uma lista para escolher o <strong>analista</strong>. Se a planilha tem a coluna <em>Analista</em> e o nome (ou apelido, ou ID funcional) bate com um analista ativo, ele já vem escolhido.
+Escolha o projeto, o analista (se quiser o mesmo para todas) e clique em <em>Aplicar e conferir</em>: o painel refaz a conferência e mostra o que já existe naquele projeto. O mesmo analista para todas só preenche as linhas vazias, a menos que marque <em>Substituir os já escolhidos</em>. Nada é gravado até clicar em <strong>Importar</strong>; <em>Cancelar</em> descarta a carga.</p>
 <p>Testes com status <em>Iniciado</em> ou posterior <strong>exigem analista</strong>; sem ele a linha dá erro ao gravar.</p>
 
 <h2>Colunas de cada planilha</h2>
@@ -29,6 +29,7 @@ Para dar o mesmo analista a todas as linhas, use <em>Aplicar a todas</em> (por p
 
 <h2>Cuidados</h2>
 <ul>
+  <li>Pacotes não têm projeto; o vínculo da inspeção com o pacote é feito na inspeção.</li>
   <li><strong>Pacotes</strong> só aceitam módulos que já existem e já têm ao menos uma ação; importe módulos e ações antes.</li>
   <li><strong>Módulos mainframe</strong> precisam começar pela sigla de um sistema cadastrado (Administração › Sistemas).</li>
   <li>Ações do tipo <em>Testar</em> não entram pela planilha de ações: use a de <em>Testes</em>.</li>

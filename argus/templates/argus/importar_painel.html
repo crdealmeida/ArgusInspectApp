@@ -1,23 +1,24 @@
 {% extends "argus/base.html" %}
-{% block titulo %}Vincular analistas — {{ entidade.rotulo }}{% endblock %}
+{% block titulo %}Projeto e analistas — {{ entidade.rotulo }}{% endblock %}
 {% block conteudo %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h1 class="h4 titulo-secao mb-0"><i class="bi bi-people"></i> Vincular analistas — {{ entidade.rotulo }}</h1>
+  <h1 class="h4 titulo-secao mb-0"><i class="bi bi-people"></i> Projeto e analistas — {{ entidade.rotulo }}</h1>
   <a class="btn-argus" href="{% url 'argus:ajuda_secao' 'importacao' %}"><i class="bi bi-question-circle"></i> Ajuda</a>
 </div>
 <p class="text-secondary">Arquivo <strong>{{ arquivo }}</strong>: {{ contagem.novo }} linha(s) a incluir, {{ contagem.existe }} já existente(s) ou repetida(s) (serão ignoradas)
-  e {{ contagem.erro }} com erro (não serão importadas). Escolha o analista de cada linha e clique em <strong>Importar</strong>.</p>
+  e {{ contagem.erro }} com erro (não serão importadas). Escolha o <strong>projeto</strong> (vale para todas as linhas), confira e escolha o analista de cada linha; depois clique em <strong>Importar</strong>.</p>
 <form method="post">{% csrf_token %}
-  {% if contagem.novo %}
   <div class="card card-argus mb-3"><div class="card-body d-flex flex-wrap align-items-end gap-3">
+    <div><label class="form-label small mb-1" for="projeto">Projeto desta carga *</label>
+      <select id="projeto" name="projeto" class="form-select form-select-sm" required style="min-width:280px"><option value="">— escolha o projeto —</option>
+        {% for p in projetos %}<option value="{{ p.pk }}" {% if projeto and projeto.pk == p.pk %}selected{% endif %}>{{ p.numero_identificador }} — {{ p.titulo }}</option>{% endfor %}</select></div>
     <div><label class="form-label small mb-1" for="todos">Mesmo analista para todas as linhas</label>
       <select id="todos" name="todos" class="form-select form-select-sm"><option value="">— escolha —</option>
         {% for a in analistas %}<option value="{{ a.pk }}">{{ a.nome }}</option>{% endfor %}</select></div>
     <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="substituir" id="substituir" value="1">
       <label class="form-check-label small" for="substituir">Substituir os já escolhidos</label></div>
-    <button class="btn-argus" type="submit" name="acao" value="aplicar"><i class="bi bi-people"></i> Aplicar a todas</button>
+    <button class="btn-argus" type="submit" name="acao" value="aplicar" formnovalidate><i class="bi bi-arrow-repeat"></i> Aplicar e conferir</button>
   </div></div>
-  {% endif %}
   <div class="card card-argus"><div class="table-responsive"><table class="table table-argus table-sm mb-0">
     <thead><tr><th>Linha</th><th>Registro</th>{% for t in colunas_extra %}<th>{{ t }}</th>{% endfor %}<th>Situação</th><th style="min-width:220px">Analista</th><th>Observações</th></tr></thead>
     <tbody>{% for l in linhas %}
@@ -35,7 +36,7 @@
       </tr>{% endfor %}</tbody>
   </table></div></div>
   <div class="d-flex flex-wrap gap-2 mt-3">
-    <button class="btn-argus" type="submit" name="acao" value="importar" {% if not contagem.novo %}disabled{% endif %}><i class="bi bi-check2-circle"></i> Importar {{ contagem.novo }} registro(s)</button>
+    <button class="btn-argus" type="submit" name="acao" value="importar" {% if not contagem.novo or not projeto %}disabled{% endif %}><i class="bi bi-check2-circle"></i> Importar {{ contagem.novo }} registro(s)</button>
     <button class="btn-argus" type="submit" name="acao" value="cancelar" formnovalidate><i class="bi bi-x-circle"></i> Cancelar</button>
   </div>
 </form>

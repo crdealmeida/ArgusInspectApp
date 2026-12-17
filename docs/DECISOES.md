@@ -154,7 +154,7 @@ no cadastro de analistas). Grupos do Django não são mais usados nas telas.
 - Cada linha grava em transação própria: erro em uma não bloqueia as demais; o resultado lista o motivo por linha.
 - Módulos e pacotes gravam direto; testes e ações passam por um **painel de vínculo de analista** (por linha ou "mesmo analista para todas"), com prévia antes de gravar.
 - Ações importadas nascem **Pendentes**; ação do tipo Testar não entra pela planilha de ações. A ação Testar criada pela planilha de testes também nasce Pendente.
-- Projeto é localizado pelo número identificador (erro se ambíguo); analista por nome, apelido ou ID funcional entre os ativos.
+- **Projeto não vai na planilha**: em testes e ações é escolhido no painel, uma vez por carga (obrigatório para conferir e gravar), para não gravar no projeto errado por erro de digitação. Pacotes não têm projeto. Analista: por nome, apelido ou ID funcional entre os ativos, ou escolhido no painel.
 - **Ajuda**: central com índice, busca (sem acento) e 13 seções; o link "Ajuda" do menu abre a seção da tela atual. As colunas das planilhas na ajuda vêm do próprio código.
 
 ## 12. Técnica

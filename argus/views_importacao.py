@@ -12,7 +12,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from argus.acesso import INCLUIR, perfil_da_requisicao
-from argus.models import Analista
+from argus.models import Analista, Projeto
 from argus.servicos import importacao
 from argus.views import Acesso
 
@@ -63,8 +63,9 @@ class ImportarModelo(ImportacaoDoTipo, View):
         return resposta
 
 
-def _guardar_resultado(request, entidade, arquivo, itens):
-    request.session[CHAVE_RESULTADO] = {"tipo": entidade.slug, "rotulo": entidade.rotulo, "arquivo": arquivo, "linhas": itens}
+def _guardar_resultado(request, entidade, arquivo, itens, projeto=None):
+    request.session[CHAVE_RESULTADO] = {"tipo": entidade.slug, "rotulo": entidade.rotulo, "arquivo": arquivo, "linhas": itens,
+                                        "projeto": str(projeto) if projeto else ""}
     request.session.pop(CHAVE_PENDENTE, None)
 
 
@@ -109,6 +110,11 @@ class ImportarPainel(ImportacaoDoTipo, TemplateView):
                 escolhas[int(chave.removeprefix("analista_"))] = int(valor)
         return escolhas
 
+    def projeto_do_formulario(self):
+        """Projeto escolhido no painel (vale para a carga inteira); None se vazio ou inexistente."""
+        valor = self.request.POST.get("projeto", "")
+        return Projeto.objects.filter(pk=int(valor)).first() if valor.isdigit() else None
+
     def post(self, request, *args, **kwargs):
         pendente = self.pendente()
         if pendente is None:
@@ -120,6 +126,7 @@ class ImportarPainel(ImportacaoDoTipo, TemplateView):
             return redirect("argus:importar")
         ativos = set(Analista.objects.filter(ativo=True).values_list("pk", flat=True))
         escolhas = self.escolhas_do_formulario(ativos)
+        projeto = self.projeto_do_formulario()
         if acao == "aplicar":  # "mesmo analista para todas": só preenche; a gravação é outro clique
             todos = request.POST.get("todos", "")
             if todos.isdigit() and int(todos) in ativos:
@@ -127,16 +134,19 @@ class ImportarPainel(ImportacaoDoTipo, TemplateView):
                 for linha in pendente["linhas"]:
                     if substituir or linha["n"] not in escolhas:
                         escolhas[linha["n"]] = int(todos)
+            return self.render_to_response(self.get_context_data(escolhas=escolhas, projeto=projeto))
+        if projeto is None:  # a gravação nunca adivinha o projeto
+            messages.error(request, "Escolha o projeto antes de importar.")
             return self.render_to_response(self.get_context_data(escolhas=escolhas))
-        itens = importacao.gravar(self.entidade, pendente["linhas"], request.user, escolhas=escolhas)
-        _guardar_resultado(request, self.entidade, pendente["arquivo"], itens)
+        itens = importacao.gravar(self.entidade, pendente["linhas"], request.user, escolhas=escolhas, projeto=projeto)
+        _guardar_resultado(request, self.entidade, pendente["arquivo"], itens, projeto)
         return redirect("argus:importar_resultado")
 
-    def get_context_data(self, escolhas=None, **kwargs):
+    def get_context_data(self, escolhas=None, projeto=None, **kwargs):
         pendente = self.pendente()
         escolhas = escolhas or {}
         linhas = []
-        for linha, analise in importacao.analisar(self.entidade, pendente["linhas"], escolhas=escolhas):
+        for linha, analise in importacao.analisar(self.entidade, pendente["linhas"], escolhas=escolhas, projeto=projeto):
             escolhido = escolhas.get(linha["n"]) or analise.dados.get("analista_id")
             linhas.append({
                 "n": linha["n"], "descricao": importacao.descrever(self.entidade, linha["v"]), "situacao": analise.situacao,
@@ -145,7 +155,8 @@ class ImportarPainel(ImportacaoDoTipo, TemplateView):
             })
         contagem = {s: sum(1 for x in linhas if x["situacao"] == s) for s in ("novo", "existe", "erro")}
         return super().get_context_data(
-            entidade=self.entidade, arquivo=pendente["arquivo"], linhas=linhas, contagem=contagem,
+            entidade=self.entidade, arquivo=pendente["arquivo"], projeto=projeto,
+            projetos=Projeto.objects.order_by("numero_identificador"), linhas=linhas, contagem=contagem,
             colunas_extra=[titulo for _, titulo in COLUNAS_PAINEL[self.entidade.slug]],
             analistas=Analista.objects.filter(ativo=True).order_by("nome"), **kwargs,
         )

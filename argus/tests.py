@@ -510,7 +510,7 @@ class ImportacaoTestes(BaseArgus):
             {**ok, "requisicao": "R2", "data_prevista": "18/01/2027"},  # 4: data sem horário
             {**ok, "requisicao": "R3", "modulos": "SYS2583; SYS0002"},  # 5: módulo sem ação
             {**ok, "requisicao": "R4", "modulo_guia": "SYS0002"},       # 6: guia fora da lista
-            {**ok, "requisicao": "R5", "data_prevista": "18/01/2027", "horario": "22:00", "projeto": "HU1"},  # 7: ok
+            {**ok, "requisicao": "R5", "data_prevista": "18/01/2027", "horario": "22:00"},  # 7: ok
         ])
         r = self.resultado()
         self.assertEqual([r[n]["situacao"] for n in range(2, 8)], ["criado", "ignorado", "erro", "erro", "erro", "criado"])
@@ -518,41 +518,48 @@ class ImportacaoTestes(BaseArgus):
         self.assertEqual((pacote.data_prevista_implantacao, pacote.modulos.count()), (date(2027, 1, 18), 1))
 
     def test_acoes_painel_vincula_analista_e_ignora_existente(self):
-        linha = {"projeto": "HU1", "modulo": "SYS2583", "tipo": "Alterar", "horas": "4", "analista": "maria"}
+        linha = {"modulo": "SYS2583", "tipo": "Alterar", "horas": "4", "analista": "maria"}
         resposta = self.enviar("acoes", [
             linha,                                    # 2: novo, analista sugerido pela planilha
             {**linha, "tipo": "Testar"},              # 3: Testar tem importação própria
-            {**linha, "projeto": "HU404"},            # 4: projeto inexistente
+            {**linha, "modulo": "NAOEXISTE"},         # 4: módulo inexistente
             {**linha, "tipo": "Analisar", "analista": ""},  # 5: novo, sem analista (escolhido no painel)
         ])
         self.assertRedirects(resposta, reverse("argus:importar_painel", args=["acoes"]))
         painel = self.client.get(reverse("argus:importar_painel", args=["acoes"]))
+        self.assertTrue(all(x["situacao"] == "erro" for x in painel.context["linhas"]))  # sem projeto escolhido
+        # Sem projeto o painel não grava nada.
+        self.client.post(reverse("argus:importar_painel", args=["acoes"]), {"acao": "importar", "analista_2": str(self.analista.pk)})
+        self.assertEqual(Acao.objects.count(), 0)
+        painel = self.client.post(reverse("argus:importar_painel", args=["acoes"]), {"acao": "aplicar", "projeto": str(self.projeto.pk)})
         linhas = {x["n"]: x for x in painel.context["linhas"]}
         self.assertEqual(linhas[2]["escolhido"], self.analista.pk)
         self.assertEqual([linhas[n]["situacao"] for n in (2, 3, 4, 5)], ["novo", "erro", "erro", "novo"])
         # "Aplicar a todas" só preenche as linhas vazias, sem gravar nada.
         aplicado = self.client.post(reverse("argus:importar_painel", args=["acoes"]),
-                                    {"acao": "aplicar", "todos": str(self.outro.pk), "analista_2": str(self.analista.pk)})
+                                    {"acao": "aplicar", "projeto": str(self.projeto.pk), "todos": str(self.outro.pk),
+                                     "analista_2": str(self.analista.pk)})
         escolhidos = {x["n"]: x["escolhido"] for x in aplicado.context["linhas"]}
         self.assertEqual((escolhidos[2], escolhidos[5]), (self.analista.pk, self.outro.pk))
         self.assertEqual(Acao.objects.count(), 0)
         self.client.post(reverse("argus:importar_painel", args=["acoes"]),
-                         {"acao": "importar", "analista_2": str(self.analista.pk), "analista_5": str(self.outro.pk)})
+                         {"acao": "importar", "projeto": str(self.projeto.pk),
+                          "analista_2": str(self.analista.pk), "analista_5": str(self.outro.pk)})
         acoes = {a.tipo.codigo: a for a in Acao.objects.all()}
         self.assertEqual((acoes["ALTERAR"].analista, acoes["ANALISAR"].analista, acoes["ALTERAR"].status),
                          (self.analista, self.outro, "PENDENTE"))
         self.enviar("acoes", [linha])  # carga repetida: existente é ignorado
-        painel = self.client.get(reverse("argus:importar_painel", args=["acoes"]))
+        painel = self.client.post(reverse("argus:importar_painel", args=["acoes"]), {"acao": "aplicar", "projeto": str(self.projeto.pk)})
         self.assertEqual(painel.context["linhas"][0]["situacao"], "existe")
 
     def test_testes_criam_acao_e_registro_com_os_dados(self):
-        linha = {"projeto": "HU1", "modulo": "SYS2583", "horas": "8", "cobertura_nova": "91,5", "cobertura_total": "80,2",
+        linha = {"modulo": "SYS2583", "horas": "8", "cobertura_nova": "91,5", "cobertura_total": "80,2",
                  "scripts_codificados": "20", "scripts_ok": "18", "pendencia": "Sim", "descricao_pendencia": "Falta massa"}
         self.enviar("testes", [
             linha,                                                                       # 2: novo (Incluído)
             {**linha, "modulo": "SYS9999"},                                              # 3: módulo inexistente
         ])
-        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar", "analista_2": str(self.analista.pk)})
+        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar", "projeto": str(self.projeto.pk), "analista_2": str(self.analista.pk)})
         self.assertEqual(self.resultado()[2]["situacao"], "criado")
         teste = RegistroTeste.objects.get()
         self.assertEqual((teste.acao.tipo.codigo, teste.acao.status, teste.analista, teste.status), ("TESTAR", "PENDENTE", self.analista, "INCLUIDO"))
@@ -561,19 +568,20 @@ class ImportacaoTestes(BaseArgus):
         self.assertEqual(teste.indicador, "vermelho")  # tem pendência
         # Já existe teste do módulo no projeto: ignorado.
         self.enviar("testes", [linha])
-        self.assertEqual(self.client.get(reverse("argus:importar_painel", args=["testes"])).context["linhas"][0]["situacao"], "existe")
+        reaplicado = self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "aplicar", "projeto": str(self.projeto.pk)})
+        self.assertEqual(reaplicado.context["linhas"][0]["situacao"], "existe")
 
     def test_teste_iniciado_exige_analista_na_gravacao(self):
-        linha = {"projeto": "HU1", "modulo": "SYS2583", "horas": "8", "status": "Iniciado", "data_inicio": "10/12/2026"}
+        linha = {"modulo": "SYS2583", "horas": "8", "status": "Iniciado", "data_inicio": "10/12/2026"}
         self.enviar("testes", [linha])
-        painel = self.client.get(reverse("argus:importar_painel", args=["testes"]))
+        painel = self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "aplicar", "projeto": str(self.projeto.pk)})
         self.assertTrue(painel.context["linhas"][0]["avisos"])  # na prévia: só um aviso
-        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar"})
+        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar", "projeto": str(self.projeto.pk)})
         self.assertEqual(self.resultado()[2]["situacao"], "erro")
         self.assertEqual(RegistroTeste.objects.count(), 0)
         self.assertEqual(Acao.objects.count(), 0)  # transação por linha: nada ficou pela metade
         self.enviar("testes", [linha])
-        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar", "analista_2": str(self.outro.pk)})
+        self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar", "projeto": str(self.projeto.pk), "analista_2": str(self.outro.pk)})
         self.assertEqual(RegistroTeste.objects.get().status, "INICIADO")
 
     def test_leitura_csv_e_erros_de_arquivo(self):
@@ -601,9 +609,12 @@ class ImportacaoTestes(BaseArgus):
         wb = Workbook()
         ws = wb.active
         ws.append([c.cabecalho for c in importacao.ENTIDADES["testes"].colunas])
-        ws.append(["HU1", "SYS2583", 8, None, None, date(2026, 12, 10)] + [None] * 10)
-        ws["K2"] = 0.915  # coluna % cobertura nova
-        ws["K2"].number_format = "0.0%"
+        ws.append(["SYS2583", 8])
+        celula = ws.cell(row=2, column=[c.chave for c in importacao.ENTIDADES["testes"].colunas].index("cobertura_nova") + 1)
+        celula.value, celula.number_format = 0.915, "0.0%"
+        buf = io.BytesIO()
+        wb.save(buf)
+        ws.cell(row=2, column=[c.chave for c in importacao.ENTIDADES["testes"].colunas].index("data_inicio") + 1).value = date(2026, 12, 10)
         buf = io.BytesIO()
         wb.save(buf)
         linhas = importacao.ler_arquivo(SimpleUploadedFile("t.xlsx", buf.getvalue()), importacao.ENTIDADES["testes"])
