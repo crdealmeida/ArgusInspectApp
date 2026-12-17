@@ -1,0 +1,29 @@
+{% comment %}Gráficos do projeto filtrado: ações concluídas por data e ocupação dos analistas.{% endcomment %}
+<div class="row g-4 mt-1 grafico">
+  <div class="col-12"><div class="card card-argus"><div class="card-header"><i class="bi bi-bar-chart"></i> Ações concluídas por data de conclusão</div>
+    <div class="card-body">
+    {% if graficos.concluidas.total %}
+      <p class="small text-secondary mb-2">{{ graficos.concluidas.total }} ação(ões) concluída(s) no projeto {{ projeto_sel.numero_identificador }}.</p>
+      {{ graficos.concluidas.svg }}
+      <details class="mt-2 small"><summary class="text-secondary">Ver como tabela</summary>
+        <table class="table table-argus table-sm w-auto mt-2 mb-0"><thead><tr><th>Data de conclusão</th><th>Ações concluídas</th></tr></thead>
+          <tbody>{% for dia, n in graficos.concluidas.tabela %}<tr><td>{{ dia|date:"d/m/Y" }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table></details>
+    {% else %}<p class="text-secondary mb-0">Este projeto ainda não tem ações concluídas.</p>{% endif %}
+    </div></div></div>
+  <div class="col-12"><div class="card card-argus"><div class="card-header"><i class="bi bi-people"></i> Ocupação dos analistas no período do projeto</div>
+    <div class="card-body">
+    {% if graficos.ocupacao.dados %}
+      <p class="small text-secondary mb-2">De {{ graficos.ocupacao.dados.inicio|date:"d/m/Y" }} (primeira ação iniciada) até {{ graficos.ocupacao.dados.fim|date:"d/m/Y" }}
+        (conclusão da última ação; ações ainda abertas vão até hoje) — {{ graficos.ocupacao.dados.dias_uteis }} dias úteis.
+        O percentual ao lado do nome é a parte desses dias úteis com ao menos uma ação do analista em curso.</p>
+      <div class="d-flex flex-wrap gap-3 small text-secondary mb-2">
+        <span><span class="g-chave g-chave-fechada"></span> Ação concluída</span>
+        <span><span class="g-chave g-chave-aberta"></span> Ação em curso ou interrompida</span></div>
+      {{ graficos.ocupacao.svg }}
+      <details class="mt-2 small"><summary class="text-secondary">Ver como tabela</summary>
+        <div class="table-responsive"><table class="table table-argus table-sm mt-2 mb-0"><thead><tr><th>Analista</th><th>Módulo</th><th>Ação</th><th>Status</th><th>Início</th><th>Fim</th></tr></thead>
+          <tbody>{% for nome, a, ini, fim, aberta in graficos.ocupacao.tabela %}<tr><td>{{ nome }}</td><td>{{ a.modulo }}</td><td>{{ a.tipo }}</td><td>{{ a.get_status_display }}</td>
+            <td>{{ ini|date:"d/m/Y" }}</td><td>{{ fim|date:"d/m/Y" }}{% if aberta %} (em curso){% endif %}</td></tr>{% endfor %}</tbody></table></div></details>
+    {% else %}<p class="text-secondary mb-0">Nenhuma ação deste projeto foi iniciada ainda.</p>{% endif %}
+    </div></div></div>
+</div>

@@ -130,7 +130,23 @@ no cadastro de analistas). Grupos do Django não são mais usados nas telas.
 - Nome do arquivo: `ID - título - AAAA-MM-DD_HHMM.pdf`, sem caracteres inválidos no Windows.
 - A seção 5.3 só remete à seção 4, para não repetir a lista de testes.
 
-## 10. Técnica
+## 10. Painel por projeto e gráficos (16/12/2026)
+- O painel ganhou o filtro **Projeto** (vazio = todos). Com projeto escolhido, os números por status,
+  as ações em atraso, os testes (bolinhas) e as próximas implantações passam a valer só para ele, e os
+  links dos números abrem as listas já filtradas pelo mesmo projeto.
+- Gráficos (só com projeto escolhido; também aparecem para usuário sem vínculo, que já consulta ações):
+  1. **Ações concluídas por data de conclusão**: colunas por dia, só ações com status Concluído.
+  2. **Ocupação dos analistas**: linha do tempo de cada analista, do início da primeira ação até a
+     conclusão da última. O % ao lado do nome = dias úteis com ao menos uma ação dele em curso ÷ dias
+     úteis do período (fins de semana e feriados cadastrados não contam).
+- Intervalo de uma ação: início do timebox até a conclusão; ação em andamento ou bloqueada vai até
+  hoje; ação suspensa ou cancelada termina na data em que saiu de andamento. Ações invalidadas e ações
+  sem analista ou sem início não entram. Ações simultâneas do mesmo analista ficam em raias separadas.
+- Os gráficos são SVG gerados no servidor (sem biblioteca JS e sem internet), com dica ao passar o
+  mouse ou focar e versão em tabela ("Ver como tabela"). Cor: azul da paleta; ação concluída = cheio,
+  em curso ou interrompida = vazado.
+
+## 11. Técnica
 - Python 3.12+, Django 5.2 LTS, PostgreSQL (SQLite só para avaliação), Bootstrap 5.3 e
   Bootstrap Icons servidos localmente (funciona sem internet na intranet), Waitress como servidor
   e WhiteNoise para os estáticos.

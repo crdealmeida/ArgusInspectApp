@@ -12,22 +12,24 @@
   <a class="btn-argus" href="{% url 'argus:acoes' %}"><i class="bi bi-list-task"></i> Consultar ações</a>
   <a class="btn-argus" href="{% url 'argus:inspecoes' %}?formato=csv"><i class="bi bi-filetype-csv"></i> Exportar inspeções</a>
 </div>
+{% include "argus/parciais/filtro_projeto.html" %}
 <div class="row g-4">
   <div class="col-xl-6"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-search"></i> Inspeções por status</div>
     <div class="card-body"><div class="row g-3">
     {% for rotulo, n, codigo in inspecoes_status %}
-      <div class="col-6 col-md-4"><a class="text-decoration-none" href="{% url 'argus:inspecoes' %}?status={{ codigo }}">
+      <div class="col-6 col-md-4"><a class="text-decoration-none" href="{% url 'argus:inspecoes' %}?status={{ codigo }}{{ filtro_qs }}">
         <div class="painel-numero">{{ n }}</div><div class="small text-secondary">{{ rotulo }}</div></a></div>
     {% endfor %}
     </div></div></div></div>
   <div class="col-xl-6"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-list-task"></i> Ações por status</div>
     <div class="card-body"><div class="row g-3">
     {% for rotulo, n, codigo in acoes_status %}
-      <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'argus:acoes' %}?status={{ codigo }}">
+      <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'argus:acoes' %}?status={{ codigo }}{{ filtro_qs }}">
         <div class="painel-numero">{{ n }}</div><div class="small text-secondary">{{ rotulo }}</div></a></div>
     {% endfor %}
-      <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'argus:acoes' %}?atraso=1">
+      <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'argus:acoes' %}?atraso=1{{ filtro_qs }}">
         <div class="painel-numero text-danger">{{ total_atrasadas }}</div><div class="small text-secondary">Em atraso</div></a></div>
     </div></div></div></div>
 </div>
+{% if graficos %}{% include "argus/parciais/graficos_projeto.html" %}{% endif %}
 {% endblock %}

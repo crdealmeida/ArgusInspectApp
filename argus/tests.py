@@ -382,3 +382,48 @@ class RelatorioProjetoTestes(BaseArgus):
         # Usuário sem vínculo com analista não abre projetos nem o relatório.
         self.client.force_login(get_user_model().objects.create_user("semvinculo", password="senha-forte-123"))
         self.assertNotEqual(self.client.get(reverse("argus:projeto_relatorio", args=[self.projeto.pk])).status_code, 200)
+
+
+class PainelPorProjetoTestes(BaseArgus):
+    """Filtro de projeto do painel e gráficos (argus/servicos/graficos.py)."""
+
+    def montar(self):
+        from datetime import datetime, timezone as tz
+
+        call_command("inicializar_argus", verbosity=0)
+        self.analista.nome = "<b>Maria</b>"  # nome com HTML: o SVG precisa escapar
+        self.analista.save()
+        outro_projeto = Projeto.objects.create(titulo="Outro", tipo=Projeto.Tipo.MVP, numero_identificador="HU2")
+        Acao.objects.create(projeto=outro_projeto, modulo=self.modulo, tipo=self.alterar, horas_previstas=1)
+        a1, a2 = self.nova_acao(), self.nova_acao(self.testar)
+        for acao, ini, fim, status in ((a1, datetime(2026, 12, 1, 12, tzinfo=tz.utc), datetime(2026, 12, 4, 12, tzinfo=tz.utc), A.CONCLUIDO),
+                                       (a2, datetime(2026, 12, 3, 12, tzinfo=tz.utc), None, A.EM_ANDAMENTO)):
+            Acao.objects.filter(pk=acao.pk).update(analista=self.analista, data_inicio=ini, data_conclusao=fim, status=status)
+        self.client.force_login(self.usuario)
+
+    def test_filtro_restringe_contagens_e_mostra_graficos(self):
+        self.montar()
+        url = reverse("argus:painel")
+        todos = self.client.get(url)
+        self.assertIsNone(todos.context["graficos"])
+        filtrado = self.client.get(url, {"projeto": self.projeto.pk})
+        self.assertEqual(filtrado.context["projeto_sel"], self.projeto)
+        contagem = {rotulo: n for rotulo, n, _ in filtrado.context["acoes_status"]}
+        self.assertEqual(contagem["Pendente"], 0)  # a ação pendente do outro projeto ficou de fora
+        self.assertEqual(contagem["Concluído"], 1)
+        self.assertEqual(filtrado.context["graficos"]["concluidas"]["total"], 1)
+        # Texto vindo do banco é escapado dentro do SVG.
+        svg = str(filtrado.context["graficos"]["ocupacao"]["svg"])
+        self.assertIn("&lt;b&gt;Maria", svg)
+        self.assertNotIn("<b>Maria", svg)
+        self.assertTrue(self.client.get(url, {"projeto": "abc"}).status_code == 200)
+        self.assertTrue(self.client.get(url, {"projeto": "9999"}).status_code == 200)
+
+    def test_ocupacao_do_analista_no_periodo(self):
+        from argus.servicos import graficos
+
+        self.montar()
+        oc = graficos.ocupacao_analistas(self.projeto)
+        self.assertEqual(oc["inicio"], date(2026, 12, 1))
+        self.assertGreaterEqual(oc["fim"], date(2026, 12, 3))  # ação em curso vai até hoje
+        self.assertEqual(oc["linhas"][0]["pct"], 100)  # sempre com ação em curso, em todos os dias úteis do período

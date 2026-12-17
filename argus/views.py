@@ -25,7 +25,7 @@ from argus.acesso import ALTERAR, EXCLUIR, INCLUIR, VER, perfil_da_requisicao  #
 from argus.models import (
     Acao, Analista, Configuracao, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
 )
-from argus.servicos import relatorio
+from argus.servicos import graficos, relatorio
 from argus.servicos import status as servico
 
 POR_PAGINA = 50
@@ -128,19 +128,33 @@ class PainelView(LoginRequiredMixin, TemplateView):
             return ["argus/painel_consulta.html"]
         return [self.template_name]
 
+    def projeto_filtrado(self):
+        """Projeto escolhido no filtro (?projeto=id); id inválido ou inexistente vale como 'todos'."""
+        bruto = self.request.GET.get("projeto", "")
+        return Projeto.objects.filter(pk=bruto).first() if bruto.isdigit() else None
+
     def get_context_data(self, **kwargs):
         hoje = timezone.localdate()
-        acoes_ativas = Acao.objects.filter(status__in=[Acao.Status.EM_ANDAMENTO, Acao.Status.BLOQUEADO])
+        projeto = self.projeto_filtrado()
+        acoes = Acao.objects.all()
+        inspecoes_qs, testes = Inspecao.objects.all(), RegistroTeste.objects.all()
+        pacotes_qs = Pacote.objects.filter(status=Pacote.Status.PENDENTE, data_prevista_implantacao__gte=hoje)
+        if projeto:
+            acoes, inspecoes_qs = acoes.filter(projeto=projeto), inspecoes_qs.filter(projeto=projeto)
+            testes, pacotes_qs = testes.filter(acao__projeto=projeto), pacotes_qs.filter(inspecoes__projeto=projeto).distinct()
+        acoes_ativas = acoes.filter(status__in=[Acao.Status.EM_ANDAMENTO, Acao.Status.BLOQUEADO])
         atrasadas = (acoes_ativas.filter(data_fim_prevista__lt=hoje)
                      .select_related("modulo", "tipo", "analista", "projeto").order_by("data_fim_prevista"))
-        por_status = Counter(dict(Acao.objects.values_list("status").annotate(n=Count("id"))))
-        inspecoes = Counter(dict(Inspecao.objects.values_list("status").annotate(n=Count("id"))))
-        testes = RegistroTeste.objects.exclude(status=RegistroTeste.Status.CANCELADO)
+        por_status = Counter(dict(acoes.values_list("status").annotate(n=Count("id"))))
+        inspecoes = Counter(dict(inspecoes_qs.values_list("status").annotate(n=Count("id"))))
+        testes = testes.exclude(status=RegistroTeste.Status.CANCELADO)
         config = Configuracao.obter()
         indicadores = Counter(t.calcular_indicador(config) for t in testes)
-        pacotes = (Pacote.objects.filter(status=Pacote.Status.PENDENTE, data_prevista_implantacao__gte=hoje)
-                   .order_by("data_prevista_implantacao", "horario_previsto_implantacao")[:8])
+        pacotes = pacotes_qs.order_by("data_prevista_implantacao", "horario_previsto_implantacao")[:8]
         return super().get_context_data(
+            projetos=Projeto.objects.order_by("numero_identificador"), projeto_sel=projeto,
+            filtro_qs=f"&projeto={projeto.pk}" if projeto else "",
+            graficos=graficos.montar(projeto) if projeto else None,
             acoes_status=[(s.label, por_status.get(s.value, 0), s.value) for s in Acao.Status],
             atrasadas=atrasadas[:10], total_atrasadas=atrasadas.count(),
             inspecoes_status=[(s.label, inspecoes.get(s.value, 0), s.value) for s in Inspecao.Status],

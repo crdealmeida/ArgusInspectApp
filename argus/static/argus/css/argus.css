@@ -99,3 +99,22 @@ a.link-linha:hover { color: var(--argus-ouro); }
 .pagination { --bs-pagination-bg: var(--argus-azul-2); --bs-pagination-color: var(--argus-gelo);
   --bs-pagination-border-color: var(--argus-borda); --bs-pagination-active-bg: var(--argus-ouro-2);
   --bs-pagination-active-border-color: var(--argus-ouro); }
+
+/* Gráficos do painel (SVG gerado em servicos/graficos.py). Azul = slot 1 categórico validado no escuro. */
+.grafico { --serie-1: #338ced; }
+.grafico svg { width: 100%; height: auto; display: block; }
+.grafico svg text { fill: var(--bs-secondary-color); font-size: 11px; }
+.grafico svg .g-valor { fill: var(--argus-gelo); font-weight: 600; }
+.grafico svg .g-grid { stroke: rgba(169, 187, 216, .18); stroke-width: 1; }
+.grafico svg .g-eixo { stroke: rgba(169, 187, 216, .45); stroke-width: 1; }
+.grafico svg .g-ref { stroke: var(--bs-secondary-color); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.grafico svg .g-hit { fill: transparent; }
+.grafico svg .g-barra, .grafico svg .g-faixa { fill: var(--serie-1); }
+.grafico svg .g-faixa-aberta { fill: rgba(51, 140, 237, .3); stroke: var(--serie-1); stroke-width: 1.5; }
+.grafico svg .g-item { outline: none; }
+.grafico svg .g-item:hover .g-barra, .grafico svg .g-item:focus .g-barra,
+.grafico svg .g-item:hover .g-faixa, .grafico svg .g-item:focus .g-faixa { filter: brightness(1.3); }
+.grafico svg .g-item:hover .g-faixa-aberta, .grafico svg .g-item:focus .g-faixa-aberta { fill: rgba(51, 140, 237, .5); }
+.g-chave { display: inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: middle; border: 1.5px solid #338ced; }
+.g-chave-fechada { background: #338ced; }
+.g-chave-aberta { background: rgba(51, 140, 237, .3); }

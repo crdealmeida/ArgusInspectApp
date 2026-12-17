@@ -1,0 +1,11 @@
+{% comment %}Filtro de projeto do painel (GET ?projeto=id); vazio = todos os projetos.{% endcomment %}
+<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-4">
+  <label class="small text-secondary" for="filtro-projeto"><i class="bi bi-funnel"></i> Projeto</label>
+  <select id="filtro-projeto" name="projeto" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+    <option value="">Todos os projetos</option>
+    {% for p in projetos %}<option value="{{ p.pk }}"{% if projeto_sel and projeto_sel.pk == p.pk %} selected{% endif %}>{{ p.numero_identificador }} — {{ p.titulo }}</option>{% endfor %}
+  </select>
+  <button class="btn-argus" type="submit"><i class="bi bi-check2"></i> Filtrar</button>
+  {% if projeto_sel %}<a class="btn-argus" href="{% url 'argus:painel' %}"><i class="bi bi-x-circle"></i> Limpar</a>
+  <a class="small" href="{% url 'argus:projeto' projeto_sel.pk %}">Abrir projeto</a>{% endif %}
+</form>
