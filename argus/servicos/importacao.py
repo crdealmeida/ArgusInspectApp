@@ -70,7 +70,7 @@ class Entidade:
     slug: str
     rotulo: str                     # plural, para menus e títulos
     singular: str
-    recurso: str                    # recurso de acesso exigido para incluir (argus/acesso.py)
+    recurso: str                    # recurso de acesso exigido (sempre 'importacao': só nível 1, argus/acesso.py)
     icone: str
     colunas: tuple
     chave_existencia: str           # texto da regra "já existe", mostrado na tela e na ajuda
@@ -100,7 +100,7 @@ def _tipos_para_lista(incluir_testar):
 def _entidades():
     sim_nao = ("Sim", "Não")
     modulos = Entidade(
-        "modulos", "Módulos", "módulo", "modulo", "bi-box-seam",
+        "modulos", "Módulos", "módulo", "importacao", "bi-box-seam",
         (
             Coluna("nome", "Nome", True, "Sem espaços. COBOL/NATURAL/JCL: 3 a 8 letras maiúsculas ou números; os 3 primeiros "
                    "caracteres são a sigla de um sistema cadastrado. JAVA/HTML: até 60 caracteres.", "ALRPS001", "texto"),
@@ -116,7 +116,7 @@ def _entidades():
         "nome do módulo (sem diferenciar maiúsculas de minúsculas)",
     )
     pacotes = Entidade(
-        "pacotes", "Pacotes", "pacote", "pacote", "bi-box2",
+        "pacotes", "Pacotes", "pacote", "importacao", "bi-box2",
         (
             Coluna("requisicao", "Requisição", True, "Número da requisição (até 30 caracteres, único).", "8PJP95GJ909025",
                    aliases=("numero da requisicao", "numero requisicao")),
@@ -134,7 +134,7 @@ def _entidades():
         "número da requisição",
     )
     testes = Entidade(
-        "testes", "Testes", "teste", "teste", "bi-clipboard-check",
+        "testes", "Testes", "teste", "importacao", "bi-clipboard-check",
         (
             Coluna("projeto", "Projeto", True, "Número identificador (HU/atividade) de um projeto já cadastrado.", "HU-4821"),
             Coluna("modulo", "Módulo", True, "Nome de um módulo já cadastrado.", "ALRPS001"),
@@ -162,7 +162,7 @@ def _entidades():
         vincula_analista=True,
     )
     acoes = Entidade(
-        "acoes", "Ações", "ação", "acao", "bi-list-task",
+        "acoes", "Ações", "ação", "importacao", "bi-list-task",
         (
             Coluna("projeto", "Projeto", True, "Número identificador (HU/atividade) de um projeto já cadastrado.", "HU-4821"),
             Coluna("modulo", "Módulo", True, "Nome de um módulo já cadastrado.", "ALRPS001"),

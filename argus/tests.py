@@ -623,10 +623,16 @@ class ImportacaoPermissaoEAjudaTestes(TestCase):
         cls.sem_vinculo = Usuario.objects.create_user("semv", password="senha-forte-123")
 
     def test_so_quem_inclui_registros_importa(self):
-        for nivel, esperado in ((1, 200), (2, 200), (3, 302)):
+        for nivel, esperado in ((1, 200), (2, 302), (3, 302)):
             self.client.force_login(self.usuarios[nivel])
             self.assertEqual(self.client.get(reverse("argus:importar")).status_code, esperado, nivel)
             self.assertEqual(self.client.get(reverse("argus:importar_modelo", args=["acoes"])).status_code, esperado, nivel)
+        self.client.force_login(self.usuarios[2])
+        self.assertNotContains(self.client.get(reverse("argus:painel")), reverse("argus:importar"))
+        for rota, args in (("importar_enviar", ["modulos"]), ("importar_painel", ["acoes"])):
+            self.assertEqual(self.client.post(reverse(f"argus:{rota}", args=args)).status_code, 302, rota)
+        self.client.force_login(self.usuarios[1])
+        self.assertContains(self.client.get(reverse("argus:painel")), reverse("argus:importar"))
         self.client.force_login(self.sem_vinculo)
         self.assertEqual(self.client.post(reverse("argus:importar_enviar", args=["modulos"])).status_code, 302)
         self.assertEqual(self.client.get(reverse("argus:importar_modelo", args=["inexistente"])).status_code, 404)

@@ -15,8 +15,8 @@ VER, INCLUIR, ALTERAR, EXCLUIR = "ver", "incluir", "alterar", "excluir"
 # Recursos em que o nível 3 edita somente o que é dele.
 RECURSOS_DO_ANALISTA = {"inspecao", "teste", "acao"}
 RECURSOS_SEM_VINCULO = {"inspecao", "acao"}
-# Cadastros restritos ao nível 1 (nível 2 só consulta).
-RECURSOS_SO_NIVEL_1 = {"analista", "parametro"}
+# Restritos ao nível 1 (nível 2 só consulta; a importação em lote nem aparece para ele).
+RECURSOS_SO_NIVEL_1 = {"analista", "parametro", "importacao"}
 
 
 class Perfil:
@@ -55,7 +55,11 @@ class Perfil:
         if self.nivel == 1:
             return True
         if self.nivel == 2:
+            if recurso == "importacao":
+                return False
             return operacao == VER or recurso not in RECURSOS_SO_NIVEL_1
+        if recurso == "importacao":
+            return False
         # Nível 3: consulta tudo; editar só nos próprios registros (checado em pode_editar).
         return operacao == VER or (operacao == ALTERAR and recurso in RECURSOS_DO_ANALISTA)
 
