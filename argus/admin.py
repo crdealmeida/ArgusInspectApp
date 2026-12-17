@@ -22,7 +22,8 @@ class FeriadoAdmin(admin.ModelAdmin):
 class TipoAcaoAdmin(admin.ModelAdmin):
     """Domínio de tipos de ação. Tipo já usado por ações não pode ser excluído (só inativado)."""
 
-    list_display = ["nome", "codigo", "ordem", "ativo", "em_uso"]
+    list_display = ["nome", "codigo", "escopo", "registra_teste", "mede_cobertura", "ordem", "ativo", "em_uso"]
+    list_filter = ["escopo", "ativo"]
     list_editable = ["ordem"]  # "ativo" só na ficha: lá o tipo Testar é protegido
     search_fields = ["nome", "codigo"]
 
@@ -38,8 +39,8 @@ class TipoAcaoAdmin(admin.ModelAdmin):
         return not (obj and obj.e_teste) and super().has_delete_permission(request, obj)
 
     def save_model(self, request, obj, form, change):
-        if obj.e_teste:  # sem o tipo Testar ativo o sistema não cria os registros de teste
-            obj.ativo = True
+        if obj.e_teste:  # o tipo Testar é a base do teste unitário: sempre ativo, de módulo, com registro de teste e cobertura
+            obj.ativo, obj.escopo, obj.registra_teste, obj.mede_cobertura = True, obj.Escopo.MODULO, True, True
         super().save_model(request, obj, form, change)
 
 

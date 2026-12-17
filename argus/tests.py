@@ -741,7 +741,7 @@ class DominiosTestes(BaseArgus):
         resposta = self.client.post("/admin/argus/linguagem/add/", {"nome": "PLSQL", "mainframe": "", "ordem": 60, "ativo": "on"})
         self.assertEqual(resposta.status_code, 302)
         self.assertTrue(Linguagem.objects.filter(nome="PLSQL").exists())
-        self.client.post("/admin/argus/tipoacao/add/", {"codigo": "MODELAR", "nome": "Modelar", "ordem": 90, "ativo": "on"})
+        self.client.post("/admin/argus/tipoacao/add/", {"codigo": "MODELAR", "nome": "Modelar", "escopo": "MODULO", "ordem": 90, "ativo": "on"})
         self.assertTrue(TipoAcao.objects.filter(codigo="MODELAR").exists())
 
     def test_tipo_testar_nao_se_exclui_nem_inativa(self):
@@ -778,3 +778,103 @@ class DominiosTestes(BaseArgus):
         listas = [v.formula1 for v in modelo.data_validations.dataValidation]
         self.assertTrue(any("DB2" in f for f in listas))
         self.assertFalse(any("HTML" in f for f in listas))
+
+
+class AcoesDoProjetoTestes(BaseArgus):
+    """Ações sem módulo (RDM, testes de aceitação/integração): domínio por escopo, registro de teste sem cobertura."""
+
+    def setUp(self):
+        self.client.force_login(self.usuario)
+        self.rdm = TipoAcao.objects.get(codigo="REGISTRAR_RDM")
+        self.aceitacao = TipoAcao.objects.get(codigo="TESTAR_ACEITACAO")
+
+    def acao_projeto(self, tipo, descricao):
+        return servico.criar_acao(Acao(projeto=self.projeto, tipo=tipo, descricao=descricao, horas_previstas=Decimal("4")), self.usuario)
+
+    def test_tipos_semeados_e_testar_marcado(self):
+        self.assertTrue(self.testar.registra_teste and self.testar.mede_cobertura and not self.testar.e_do_projeto)
+        self.assertTrue(self.rdm.e_do_projeto and not self.rdm.registra_teste)
+        self.assertTrue(self.aceitacao.e_do_projeto and self.aceitacao.registra_teste and not self.aceitacao.mede_cobertura)
+
+    def test_regras_de_modulo_por_escopo(self):
+        with self.assertRaises(ValidationError):  # ação do projeto não aceita módulo
+            Acao(projeto=self.projeto, modulo=self.modulo, tipo=self.rdm, descricao="x", horas_previstas=Decimal("1")).full_clean()
+        with self.assertRaises(ValidationError):  # e exige descrição
+            Acao(projeto=self.projeto, tipo=self.rdm, horas_previstas=Decimal("1")).full_clean()
+        with self.assertRaises(ValidationError):  # ação de módulo exige módulo
+            Acao(projeto=self.projeto, tipo=self.alterar, horas_previstas=Decimal("1")).full_clean()
+        Acao(projeto=self.projeto, tipo=self.rdm, descricao="RDM da implantação", horas_previstas=Decimal("1")).full_clean()
+
+    def test_varias_acoes_de_aceitacao_no_mesmo_projeto(self):
+        a1 = self.acao_projeto(self.aceitacao, "Aceitação — fluxo de contratação")
+        a2 = self.acao_projeto(self.aceitacao, "Aceitação — fluxo de cancelamento")
+        self.assertEqual(RegistroTeste.objects.filter(acao__in=[a1, a2]).count(), 2)
+        self.assertEqual(str(a1.alvo), "Projeto — Aceitação — fluxo de contratação")
+        # Ações do projeto andam em paralelo (a exclusividade é por módulo).
+        servico.alterar_status_acao(a1, A.EM_ANDAMENTO, self.usuario, analista=self.analista)
+        servico.alterar_status_acao(a2, A.EM_ANDAMENTO, self.usuario, analista=self.outro)
+        self.assertEqual(Acao.objects.filter(status=A.EM_ANDAMENTO, modulo__isnull=True).count(), 2)
+        # RDM não cria registro de teste.
+        self.assertFalse(RegistroTeste.objects.filter(acao=self.acao_projeto(self.rdm, "RDM da implantação")).exists())
+
+    def test_indicador_do_teste_sem_cobertura(self):
+        teste = RegistroTeste.objects.get(acao=self.acao_projeto(self.aceitacao, "Aceitação"))
+        self.assertEqual(teste.indicador, "sem_dados")
+        teste.scripts_codificados, teste.scripts_ok = 10, 9
+        self.assertEqual(teste.indicador, "vermelho")
+        teste.scripts_ok = 10
+        self.assertEqual(teste.indicador, "verde")
+        teste.pendencia = True
+        self.assertEqual(teste.indicador, "vermelho")
+
+    def test_formulario_do_teste_sem_cobertura_e_telas(self):
+        from argus.forms import RegistroTesteForm
+
+        teste = RegistroTeste.objects.get(acao=self.acao_projeto(self.aceitacao, "Aceitação"))
+        self.assertNotIn("cobertura_nova", RegistroTesteForm(instance=teste).fields)
+        unitario = RegistroTeste.objects.get(acao=self.nova_acao(self.testar))
+        self.assertIn("cobertura_nova", RegistroTesteForm(instance=unitario).fields)
+        for rota, args in (("acao", [teste.acao_id]), ("teste", [teste.pk]), ("testes", []), ("acoes", []), ("painel", []),
+                           ("projeto", [self.projeto.pk])):
+            self.assertEqual(self.client.get(reverse(f"argus:{rota}", args=args)).status_code, 200, rota)
+        self.assertContains(self.client.get(reverse("argus:projeto", args=[self.projeto.pk])), "Ações do projeto (sem módulo)")
+        self.assertContains(self.client.get(reverse("argus:inspecoes"), {"projeto": self.projeto.pk}), "Aceitação")
+
+    def test_formulario_de_acao_aceita_acao_do_projeto(self):
+        resposta = self.client.post(reverse("argus:acao_nova"), {
+            "projeto": self.projeto.pk, "tipo": self.rdm.pk, "descricao": "RDM da implantação", "horas_previstas": "2"})
+        self.assertEqual(resposta.status_code, 302)
+        self.assertIsNone(Acao.objects.get(tipo=self.rdm).modulo)
+        invalido = self.client.post(reverse("argus:acao_nova"), {"projeto": self.projeto.pk, "tipo": self.alterar.pk, "horas_previstas": "2"})
+        self.assertEqual(invalido.status_code, 200)  # ação de módulo sem módulo volta com erro
+
+    def test_relatorio_pdf_com_acoes_do_projeto(self):
+        from argus.servicos import relatorio
+
+        self.acao_projeto(self.rdm, "RDM da implantação")
+        self.acao_projeto(self.aceitacao, "Aceitação — fluxo A")
+        dados = relatorio.coletar(self.projeto)
+        self.assertTrue(any(p[1].startswith("Projeto") for p in dados.acoes_pend))
+        self.assertTrue(any(t["modulo"].startswith("Testar aceitação") and not t["mede_cobertura"] for t in dados.testes))
+        self.assertEqual(self.client.get(reverse("argus:projeto_relatorio", args=[self.projeto.pk])).status_code, 200)
+
+    def test_importacao_de_acoes_do_projeto(self):
+        def enviar(linhas):
+            self.client.post(reverse("argus:importar_enviar", args=["acoes"]), {"arquivo": _planilha("acoes", linhas)})
+            return self.client.post(reverse("argus:importar_painel", args=["acoes"]), {"acao": "aplicar", "projeto": str(self.projeto.pk)})
+
+        painel = enviar([
+            {"tipo": "Registrar RDM", "horas": "2", "descricao": "RDM da implantação"},                          # 2: ok
+            {"tipo": "Testar aceitação", "horas": "8", "descricao": "Fluxo A"},                                  # 3: ok
+            {"tipo": "Testar aceitação", "horas": "8", "descricao": "Fluxo B"},                                  # 4: ok (outra descrição)
+            {"tipo": "Testar aceitação", "horas": "8", "descricao": "Fluxo B"},                                  # 5: repetida no arquivo
+            {"tipo": "Registrar RDM", "horas": "2"},                                                              # 6: sem descrição
+            {"tipo": "Registrar RDM", "horas": "2", "modulo": "SYS2583", "descricao": "x"},                      # 7: com módulo
+            {"tipo": "Alterar", "horas": "2"},                                                                    # 8: ação de módulo sem módulo
+        ])
+        self.assertEqual([x["situacao"] for x in painel.context["linhas"]], ["novo", "novo", "novo", "existe", "erro", "erro", "erro"])
+        self.client.post(reverse("argus:importar_painel", args=["acoes"]), {"acao": "importar", "projeto": str(self.projeto.pk)})
+        self.assertEqual(Acao.objects.filter(modulo__isnull=True).count(), 3)
+        self.assertEqual(RegistroTeste.objects.count(), 2)  # os dois de aceitação
+        painel = enviar([{"tipo": "Testar aceitação", "horas": "8", "descricao": "fluxo a"}])  # já existe (sem diferenciar caixa)
+        self.assertEqual(painel.context["linhas"][0]["situacao"], "existe")

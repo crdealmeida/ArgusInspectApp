@@ -12,8 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from argus.models import (
-    MEIA_HORA, Acao, Apontamento, HistoricoStatus, Inspecao, Pacote, RegistroTeste, TipoAcao,
-    validar_multiplo_meia_hora,
+    MEIA_HORA, Acao, Apontamento, HistoricoStatus, Inspecao, Pacote, RegistroTeste, validar_multiplo_meia_hora,
 )
 from argus.servicos.prazo import calcular_fim_previsto
 
@@ -115,8 +114,9 @@ def alterar_status_acao(acao, novo, usuario, justificativa="", horas=None, anali
             responsavel = analista or acao.analista
             _exigir(responsavel is not None, "Informe o analista que vai executar a ação.")
             _exigir(responsavel.ativo, "O analista está inativo.")
-            conflito = (Acao.objects.filter(modulo_id=acao.modulo_id, status__in=[A.EM_ANDAMENTO, A.BLOQUEADO])
-                        .exclude(pk=acao.pk).first())
+            # A exclusividade vale por módulo; ações do projeto (sem módulo) podem andar em paralelo.
+            conflito = (Acao.objects.filter(modulo_id=acao.modulo_id, status__in=[A.EM_ANDAMENTO, A.BLOQUEADO]).exclude(pk=acao.pk).first()
+                        if acao.modulo_id else None)
             _exigir(conflito is None, f"O módulo já está com outra ação em andamento/bloqueada (#{conflito.pk if conflito else ''}).")
             _abrir_timebox(acao, responsavel)
     elif novo == A.PENDENTE:
@@ -145,7 +145,7 @@ def recalcular_prazo_se_ativa(acao):
 
 @transaction.atomic
 def criar_acao(acao, usuario):
-    """Grava a ação nova e, se for TESTAR, cria o registro de teste vinculado."""
+    """Grava a ação nova e, se o tipo registra teste, cria o registro de teste vinculado."""
     acao.criado_por = usuario
     acao.save()
     registrar_historico(acao, "", acao.status, usuario, "Inclusão")
@@ -154,12 +154,12 @@ def criar_acao(acao, usuario):
 
 
 def sincronizar_registro_teste(acao, usuario=None):
-    """Mantém o 1:1 entre ação TESTAR e registro de teste quando o tipo muda (só enquanto pendente)."""
+    """Mantém o 1:1 entre a ação de teste e o registro de teste quando o tipo muda (só enquanto pendente)."""
     existente = RegistroTeste.objects.filter(acao=acao).first()
-    if acao.tipo.codigo == TipoAcao.CODIGO_TESTAR:
+    if acao.tipo.registra_teste:
         if existente is None:
             teste = RegistroTeste.objects.create(acao=acao, horas_planejadas=acao.horas_previstas, criado_por=usuario)
-            registrar_historico(teste, "", teste.status, usuario, "Criado com a ação TESTAR")
+            registrar_historico(teste, "", teste.status, usuario, f"Criado com a ação {acao.tipo.nome}")
     elif existente is not None and existente.status == T.INCLUIDO:
         existente.delete()
 

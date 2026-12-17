@@ -28,7 +28,7 @@
       <td class="text-end">{{ a.horas_previstas }}</td><td class="text-end">{{ a.horas_gastas }}</td>
       <td>{{ a.data_inicio|date:"d/m/Y H:i"|default:"—" }}</td><td>{{ a.data_fim_prevista|date:"d/m/Y"|default:"—" }}</td>
       <td>{{ a.data_conclusao|date:"d/m/Y"|default:"—" }}</td>
-      <td>{% if perfil|pode:"modulo" %}<a href="{% url 'argus:modulo' a.modulo_id %}">{{ a.modulo }}</a>{% else %}{{ a.modulo }}{% endif %}</td><td>{{ a.projeto.numero_identificador }}</td>
+      <td>{% if a.modulo_id and perfil|pode:"modulo" %}<a href="{% url 'argus:modulo' a.modulo_id %}">{{ a.modulo }}</a>{% else %}{{ a.alvo }}{% endif %}</td><td>{{ a.projeto.numero_identificador }}</td>
     </tr>
   {% empty %}<tr><td colspan="11" class="text-secondary">Nenhuma ação encontrada.</td></tr>{% endfor %}</tbody>
 </table></div></div>

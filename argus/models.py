@@ -127,8 +127,18 @@ class TipoAcao(models.Model):
 
     CODIGO_TESTAR = "TESTAR"
 
+    class Escopo(models.TextChoices):
+        MODULO = "MODULO", "Sobre um módulo"
+        PROJETO = "PROJETO", "Do projeto (sem módulo)"
+
     codigo = models.CharField("código", max_length=20, unique=True)
     nome = models.CharField(max_length=40)
+    escopo = models.CharField(max_length=10, choices=Escopo.choices, default=Escopo.MODULO,
+                              help_text="Ação do projeto não tem módulo (ex.: registro de mudança, teste de aceitação ou de integração).")
+    registra_teste = models.BooleanField("cria registro de teste", default=False,
+                                         help_text="A ação nasce com um registro de teste (scripts, pendência, datas).")
+    mede_cobertura = models.BooleanField("mede cobertura de código", default=False,
+                                         help_text="Teste unitário: exige os percentuais de cobertura. Sem isto vale só scripts OK e pendência.")
     ordem = models.PositiveSmallIntegerField(default=0)
     ativo = models.BooleanField(default=True)
 
@@ -142,7 +152,12 @@ class TipoAcao(models.Model):
 
     @property
     def e_teste(self):
+        """Só o tipo TESTAR (teste unitário de módulo) é protegido; os demais testes são configurados pelas marcas."""
         return self.codigo == self.CODIGO_TESTAR
+
+    @property
+    def e_do_projeto(self):
+        return self.escopo == self.Escopo.PROJETO
 
 
 class HistoricoStatus(models.Model):
@@ -360,7 +375,8 @@ class Acao(Auditoria, ComHistorico):
         INVALIDADO = "INVALIDADO", "Invalidado"
 
     projeto = models.ForeignKey(Projeto, on_delete=models.PROTECT, related_name="acoes")
-    modulo = models.ForeignKey(Modulo, verbose_name="módulo", on_delete=models.PROTECT, related_name="acoes")
+    modulo = models.ForeignKey(Modulo, verbose_name="módulo", null=True, blank=True, on_delete=models.PROTECT, related_name="acoes",
+                               help_text="Vazio nas ações do projeto (tipos com escopo “do projeto”).")
     tipo = models.ForeignKey(TipoAcao, verbose_name="ação", on_delete=models.PROTECT, related_name="acoes")
     descricao = models.TextField("o que deve ser feito", blank=True)
     analista = models.ForeignKey(Analista, null=True, blank=True, on_delete=models.PROTECT, related_name="acoes")
@@ -380,7 +396,14 @@ class Acao(Auditoria, ComHistorico):
         indexes = [models.Index(fields=["projeto", "modulo"]), models.Index(fields=["status"])]
 
     def __str__(self):
-        return f"#{self.pk} {self.tipo} {self.modulo}"
+        return f"#{self.pk} {self.tipo} {self.alvo}"
+
+    @property
+    def alvo(self):
+        """O que a ação atinge: o módulo ou, nas ações do projeto, o próprio projeto (com a descrição para distinguir várias)."""
+        if self.modulo_id:
+            return self.modulo.nome
+        return f"Projeto — {self.descricao[:40]}" if self.descricao else "Projeto"
 
     @property
     def horas_gastas(self):
@@ -407,6 +430,14 @@ class Acao(Auditoria, ComHistorico):
         return self.status not in (self.Status.CANCELADO, self.Status.INVALIDADO)
 
     def clean(self):
+        if self.tipo_id:
+            if self.tipo.e_do_projeto:
+                if self.modulo_id:
+                    raise ValidationError({"modulo": "Ação do projeto não tem módulo; deixe vazio."})
+                if not self.descricao.strip():
+                    raise ValidationError({"descricao": "Descreva a ação do projeto (pode haver várias do mesmo tipo)."})
+            elif not self.modulo_id:
+                raise ValidationError({"modulo": "Informe o módulo desta ação."})
         # Projeto, módulo e tipo definem a ação; depois de iniciada, trocá-los distorce o histórico.
         if self.pk:
             original = Acao.objects.get(pk=self.pk)
@@ -435,7 +466,7 @@ class Apontamento(models.Model):
 
 
 class RegistroTeste(Auditoria, ComHistorico):
-    """Extensão 1:1 de uma ação TESTAR, criada junto com ela."""
+    """Extensão 1:1 de uma ação cujo tipo registra teste (TESTAR e os testes de aceitação/integração), criada junto com ela."""
 
     class Status(models.TextChoices):
         INCLUIDO = "INCLUIDO", "Incluído"
@@ -447,8 +478,8 @@ class RegistroTeste(Auditoria, ComHistorico):
 
     percentual = [MinValueValidator(0), MaxValueValidator(100)]
 
-    acao = models.OneToOneField(Acao, verbose_name="ação TESTAR", on_delete=models.PROTECT, related_name="registro_teste",
-                                limit_choices_to={"tipo__codigo": TipoAcao.CODIGO_TESTAR})
+    acao = models.OneToOneField(Acao, verbose_name="ação de teste", on_delete=models.PROTECT, related_name="registro_teste",
+                                limit_choices_to={"tipo__registra_teste": True})
     analista = models.ForeignKey(Analista, verbose_name="analista responsável", null=True, blank=True,
                                  on_delete=models.PROTECT, related_name="testes")
     data_inicio = models.DateField("data de início", null=True, blank=True)
@@ -473,7 +504,7 @@ class RegistroTeste(Auditoria, ComHistorico):
         verbose_name_plural = "registros de teste"
 
     def __str__(self):
-        return f"Teste de {self.acao.modulo} (ação #{self.acao_id})"
+        return f"Teste de {self.acao.alvo} (ação #{self.acao_id})"
 
     def clean(self):
         erros = {}
@@ -507,11 +538,20 @@ class RegistroTeste(Auditoria, ComHistorico):
     def indicador(self):
         return self.calcular_indicador()
 
+    @property
+    def mede_cobertura(self):
+        return self.acao.tipo.mede_cobertura
+
     def calcular_indicador(self, meta=None):
         """verde = metas de cobertura atingidas, todos os scripts OK e sem pendência.
 
         `meta` permite reaproveitar a configuração numa listagem inteira.
         """
+        if not self.mede_cobertura:
+            # Teste de aceitação/integração: sem cobertura; vale scripts OK e ausência de pendência.
+            if not self.scripts_codificados:
+                return "sem_dados"
+            return "verde" if self.scripts_ok == self.scripts_codificados and not self.pendencia else "vermelho"
         if self.cobertura_nova is None and self.cobertura_total is None:
             return "sem_dados"
         meta = meta or Configuracao.obter()

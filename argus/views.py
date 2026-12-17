@@ -336,6 +336,7 @@ class ProjetoDetalhe(Acesso, DetailView):
                  .annotate(total_horas_gastas=Sum("apontamentos__horas")))
         return super().get_context_data(
             acoes=acoes, inspecoes=self.object.inspecoes.select_related("modulo", "pacote"),
+            acoes_projeto=acoes.filter(modulo__isnull=True).exclude(status=Acao.Status.INVALIDADO),
             form_status=forms.StatusProjetoForm(initial={"status": self.object.status}), **kwargs,
         )
 
@@ -490,7 +491,7 @@ class TesteLista(Acesso, ListView):
         if g.get("meus"):
             qs = qs.filter(self.perfil.filtro_proprios("teste"))
         if termo := g.get("q", "").strip():
-            qs = qs.filter(acao__modulo__nome__icontains=termo)
+            qs = qs.filter(Q(acao__modulo__nome__icontains=termo) | Q(acao__descricao__icontains=termo))
         if g.get("status"):
             qs = qs.filter(status=g["status"])
         return qs
@@ -660,6 +661,11 @@ class InspecaoLista(Acesso, ListView):
         contexto["linhas"] = [montar_linha(i, config) for i in contexto["object_list"]]
         contexto["status_opcoes"] = Inspecao.Status.choices
         contexto["projetos"] = Projeto.objects.all()
+        # Com um projeto filtrado, mostra também o trabalho dele que não é de módulo (RDM, testes de aceitação/integração).
+        projeto_id = self.request.GET.get("projeto", "")
+        if projeto_id.isdigit():
+            contexto["acoes_projeto"] = (Acao.objects.filter(projeto_id=projeto_id, modulo__isnull=True)
+                                         .exclude(status=Acao.Status.INVALIDADO).select_related("tipo", "analista").order_by("tipo__ordem", "id"))
         return contexto
 
     def exportar_csv(self):

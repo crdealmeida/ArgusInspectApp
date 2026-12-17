@@ -32,7 +32,7 @@
     <div class="table-responsive"><table class="table table-argus table-sm mb-0">
       <thead><tr><th>Ação</th><th>Módulo</th><th>Analista</th><th>Projeto</th><th>Fim previsto</th></tr></thead>
       <tbody>{% for a in atrasadas %}
-        <tr><td><a class="link-linha" href="{% url 'argus:acao' a.pk %}">#{{ a.pk }} {{ a.tipo }}</a></td><td>{{ a.modulo }}</td>
+        <tr><td><a class="link-linha" href="{% url 'argus:acao' a.pk %}">#{{ a.pk }} {{ a.tipo }}</a></td><td>{{ a.alvo }}</td>
           <td>{{ a.analista|default:"—" }}</td><td>{{ a.projeto.numero_identificador }}</td>
           <td><span class="status atraso">{{ a.data_fim_prevista|date:"d/m/Y" }}</span></td></tr>
       {% empty %}<tr><td colspan="5" class="text-secondary">Nenhuma ação em atraso.</td></tr>{% endfor %}</tbody>

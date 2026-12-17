@@ -165,7 +165,15 @@ no cadastro de analistas). Grupos do Django não são mais usados nas telas.
 - A **linguagem** tem a marca *padrão mainframe* (regra de nome de 3 a 8 caracteres iniciada pela sigla do sistema) e a *plataforma sugerida*. Antes isso estava fixo no código por nome (COBOL, NATURAL, JCL).
 - Migrações 0006–0008 convertem os módulos existentes sem perda (texto → chave do domínio); não há retorno (reverso) dessa conversão.
 
-## 13. Técnica
+## 13. Ações do projeto e testes de aceitação/integração (17/12/2026)
+
+- O tipo de ação tem **escopo**: *módulo* (módulo obrigatório) ou *projeto* (sem módulo, descrição obrigatória). Ações do projeto não têm a regra de exclusividade por módulo.
+- Marcas do tipo: **cria registro de teste** e **mede cobertura**. TESTAR continua o teste unitário (protegido). Vêm de série os tipos do projeto Registrar RDM, Testar aceitação e Testar integração; podem existir várias ações de aceitação/integração por projeto.
+- Teste sem cobertura: verde = todos os scripts OK e sem pendência; vermelho = falta script OK ou há pendência; cinza = sem scripts. O relatório PDF usa a mesma regra para "Satisfatório".
+- A inspeção continua por módulo. As ações do projeto aparecem num bloco na tela do projeto e na lista de inspeções filtrada por projeto, no relatório PDF (testes e pendências) e na ocupação dos analistas. **Não há bloqueio** do status do projeto ou da inspeção por ação do projeto aberta (a decidir).
+- Importação: Ações aceita ação do projeto (módulo vazio); chave de existência = projeto + tipo + descrição.
+
+## 14. Técnica
 - Python 3.12+, Django 5.2 LTS, PostgreSQL (SQLite só para avaliação), Bootstrap 5.3 e
   Bootstrap Icons servidos localmente (funciona sem internet na intranet), Waitress como servidor
   e WhiteNoise para os estáticos.

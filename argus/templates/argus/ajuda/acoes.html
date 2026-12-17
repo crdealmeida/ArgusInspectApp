@@ -1,4 +1,8 @@
 <p>Uma ação é o trabalho de <strong>um analista por vez</strong> sobre um módulo, dentro de um projeto. Tem um tipo (Implementar, Alterar, Incluir, Testar, Analisar, Parametrizar, Liberar, Acompanhar), horas previstas e, quando iniciada, prazo.</p>
+<h2>Ações de módulo e ações do projeto</h2>
+<p>Todo tipo de ação tem um <strong>escopo</strong>. Nas <strong>ações de módulo</strong> (Implementar, Alterar, Incluir…) o módulo é obrigatório. Nas <strong>ações do projeto</strong> (Registrar RDM, Testar aceitação, Testar integração) <strong>não há módulo</strong>: o trabalho é do projeto como um todo, e a <strong>descrição é obrigatória</strong> porque pode haver <strong>várias ações do mesmo tipo no projeto</strong> (por exemplo, um teste de aceitação por fluxo). Elas andam em paralelo (a regra de uma ação em andamento por vez vale só por módulo), seguem os mesmos status e prazos, entram no gráfico de ocupação e aparecem em <em>Ações do projeto</em> na tela do projeto e na lista de inspeções filtrada por projeto, e nas pendências do relatório PDF.</p>
+<p>Novos tipos, escopos e marcas são cadastrados em <em>Administração › Tipos de ação</em>. Veja <a href="{% url 'argus:ajuda_secao' 'administracao' %}">Parâmetros e administração</a>.</p>
+
 <h2>Status e passagens permitidas</h2>
 <table class="table table-argus table-sm"><thead><tr><th>De</th><th>Para</th></tr></thead><tbody>
 <tr><td>Pendente</td><td>Em andamento, Cancelado, Invalidado</td></tr>

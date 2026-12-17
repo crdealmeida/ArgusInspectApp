@@ -205,7 +205,7 @@ def svg_ocupacao(oc):
             w = max(4, ((f - ini).days + 1) * px - 1)
             yb = y0 + 6 + raia * (alt_faixa + gap)
             situacao = a.get_status_display()
-            rotulo = (f"{a.modulo.nome} — {a.tipo} ({linha['analista']}): {situacao}, de {_fmt(ini)} "
+            rotulo = (f"{a.alvo} — {a.tipo} ({linha['analista']}): {situacao}, de {_fmt(ini)} "
                       + (f"até {_fmt(f)} (em curso)" if aberta else f"a {_fmt(f)}"))
             p.append(f'<g class="g-item" tabindex="0" aria-label="{escape(rotulo)}"><title>{escape(rotulo)}</title>'
                      f'<rect class="g-hit" x="{x:.1f}" y="{yb - 2:.1f}" width="{max(w, 14):.1f}" height="{alt_faixa + 4}"/>'

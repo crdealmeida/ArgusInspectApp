@@ -24,13 +24,14 @@
       <button class="btn-argus"><i class="bi bi-check2-circle"></i> Aplicar</button></form>
   </div></div></div>{% endif %}
 </div>
-<div class="card card-argus mt-4"><div class="card-header"><i class="bi bi-list-task"></i> Ações</div><div class="table-responsive"><table class="table table-argus table-sm mb-0">
+<div class="mt-4">{% include "argus/parciais/acoes_projeto.html" %}</div>
+<div class="card card-argus"><div class="card-header"><i class="bi bi-list-task"></i> Ações</div><div class="table-responsive"><table class="table table-argus table-sm mb-0">
   <thead><tr><th>#</th><th>Ação</th><th>Analista</th><th>Status</th><th>Previstas</th><th>Gastas</th><th>Início</th><th>Fim previsto</th><th>Conclusão</th><th>Módulo</th></tr></thead>
   <tbody>{% for a in acoes %}
     <tr><td><a class="link-linha" href="{% url 'argus:acao' a.pk %}">#{{ a.pk }}</a></td><td>{{ a.tipo }}</td><td>{{ a.analista|default:"—" }}</td>
       <td><span class="status status-{{ a.status }}">{{ a.get_status_display }}</span>{% if a.em_atraso %} <span class="status atraso">Em atraso</span>{% endif %}</td>
       <td>{{ a.horas_previstas }}</td><td>{{ a.horas_gastas }}</td><td>{{ a.data_inicio|date:"d/m/Y"|default:"—" }}</td>
-      <td>{{ a.data_fim_prevista|date:"d/m/Y"|default:"—" }}</td><td>{{ a.data_conclusao|date:"d/m/Y"|default:"—" }}</td><td>{{ a.modulo }}</td></tr>
+      <td>{{ a.data_fim_prevista|date:"d/m/Y"|default:"—" }}</td><td>{{ a.data_conclusao|date:"d/m/Y"|default:"—" }}</td><td>{{ a.alvo }}</td></tr>
   {% empty %}<tr><td colspan="10" class="text-secondary">Nenhuma ação.</td></tr>{% endfor %}</tbody></table></div></div>
 <div class="card card-argus mt-4"><div class="card-header"><i class="bi bi-search"></i> Inspeções</div><div class="table-responsive"><table class="table table-argus table-sm mb-0">
   <thead><tr><th>Módulo</th><th>Pacote</th><th>Status</th></tr></thead>

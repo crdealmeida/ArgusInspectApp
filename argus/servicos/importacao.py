@@ -162,15 +162,18 @@ def _entidades():
     acoes = Entidade(
         "acoes", "Ações", "ação", "importacao", "bi-list-task",
         (
-            Coluna("modulo", "Módulo", True, "Nome de um módulo já cadastrado.", "ALRPS001"),
+            Coluna("modulo", "Módulo", False, "Nome de um módulo já cadastrado. Obrigatório nas ações de módulo; "
+                   "deixe vazio nas ações do projeto (ex.: Registrar RDM, Testar aceitação).", "ALRPS001"),
             Coluna("tipo", "Ação", True, "Tipo de ação (código ou nome). Testar tem importação própria.",
                    "Alterar", aliases=("tipo", "tipo de acao")),
             Coluna("horas", "Horas previstas", True, "Múltiplos de 0,5 (ex.: 8 ou 4,5).", "8", "numero"),
-            Coluna("descricao", "O que deve ser feito", False, "Texto livre.", "Ajustar a regra de carência"),
+            Coluna("descricao", "O que deve ser feito", False, "Texto livre. Obrigatório nas ações do projeto, onde distingue "
+                   "várias ações do mesmo tipo.", "Ajustar a regra de carência"),
             Coluna("analista", "Analista", False, "Nome, apelido ou ID funcional. Se não vier, ou não for encontrado, "
                    "você escolhe no painel de vínculo.", "Maria Souza"),
         ),
-        "projeto escolhido no painel + módulo + tipo de ação (já existe ação desse tipo no módulo e projeto, que não esteja cancelada nem invalidada)",
+        "projeto escolhido no painel + módulo + tipo de ação (já existe ação desse tipo no módulo e projeto, que não esteja "
+        "cancelada nem invalidada); nas ações do projeto (sem módulo): projeto + tipo + descrição",
         vincula_analista=True,
     )
     return {e.slug: e for e in (modulos, pacotes, testes, acoes)}
@@ -456,6 +459,14 @@ class Contexto:
         return self._uma_vez("acoes", carregar)
 
     @property
+    def acoes_do_projeto_existentes(self):
+        """Ações sem módulo se distinguem pela descrição (pode haver várias do mesmo tipo no projeto)."""
+        def carregar():
+            qs = Acao.objects.filter(modulo__isnull=True).exclude(status__in=[Acao.Status.CANCELADO, Acao.Status.INVALIDADO])
+            return {(a.projeto_id, a.tipo_id, norm(a.descricao)) for a in qs}
+        return self._uma_vez("acoes_projeto", carregar)
+
+    @property
     def testes_existentes(self):
         def carregar():
             qs = Acao.objects.filter(tipo__codigo=TipoAcao.CODIGO_TESTAR).exclude(
@@ -594,8 +605,13 @@ def _analisar_acao(v, ctx, n=None, escolhas=None, **_):
     avisos = []
     projeto, modulo, erros = _projeto_e_modulo(v, ctx)
     tipo = ctx.tipos.get(norm(v.get("tipo", ""))) if v.get("tipo", "").strip() else None
-    if projeto and modulo and tipo and (projeto.pk, modulo.pk, tipo.pk) in ctx.acoes_existentes:
-        return Analise("existe", ["Já existe ação deste tipo para o módulo no projeto; linha ignorada."])
+    do_projeto = tipo is not None and tipo.e_do_projeto
+    descricao_norm = norm(v.get("descricao", ""))
+    if projeto and tipo:
+        if do_projeto and (projeto.pk, tipo.pk, descricao_norm) in ctx.acoes_do_projeto_existentes and descricao_norm:
+            return Analise("existe", ["Já existe ação do projeto deste tipo com esta descrição; linha ignorada."])
+        if modulo and not do_projeto and (projeto.pk, modulo.pk, tipo.pk) in ctx.acoes_existentes:
+            return Analise("existe", ["Já existe ação deste tipo para o módulo no projeto; linha ignorada."])
     faltam = _faltando(entidade, v)
     if faltam:
         return _erro("Campos obrigatórios vazios: " + ", ".join(faltam) + ".")
@@ -607,9 +623,15 @@ def _analisar_acao(v, ctx, n=None, escolhas=None, **_):
         return _erro(f"Tipo de ação “{tipo.nome}” está inativo.")
     if tipo.codigo == TipoAcao.CODIGO_TESTAR:
         return _erro("Ações do tipo Testar entram pela importação de Testes.")
-    chave = ("acao", projeto.pk, modulo.pk, tipo.pk)
+    if do_projeto and modulo:
+        return _erro(f"“{tipo.nome}” é ação do projeto: deixe o módulo vazio.")
+    if do_projeto and not descricao_norm:
+        return _erro(f"“{tipo.nome}” é ação do projeto: descreva o que deve ser feito.")
+    if not do_projeto and modulo is None:
+        return _erro(f"“{tipo.nome}” é ação de módulo: informe o módulo.")
+    chave = ("acao", projeto.pk, modulo.pk if modulo else descricao_norm, tipo.pk)
     if chave in ctx.vistos:
-        return Analise("existe", ["Combinação projeto + módulo + ação repetida no arquivo; linha ignorada."])
+        return Analise("existe", ["Combinação repetida no arquivo; linha ignorada."])
     ctx.vistos.add(chave)
     try:
         horas = _decimal(v["horas"], "Horas previstas", 1)
@@ -685,6 +707,8 @@ def descrever(entidade, v):
     partes = {
         "modulos": ("nome",), "pacotes": ("requisicao",), "testes": ("modulo",), "acoes": ("modulo", "tipo"),
     }[entidade.slug]
+    if entidade.slug == "acoes" and not v.get("modulo", "").strip():  # ação do projeto: a descrição identifica
+        partes, v = ("tipo", "descricao"), {**v, "descricao": v.get("descricao", "")[:40]}
     return " · ".join(v.get(p, "") for p in partes if v.get(p, ""))
 
 

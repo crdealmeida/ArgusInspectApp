@@ -1,8 +1,8 @@
 {% extends "argus/base.html" %}
-{% block titulo %}Teste {{ object.acao.modulo }}{% endblock %}
+{% block titulo %}Teste {{ object.acao.alvo }}{% endblock %}
 {% block conteudo %}
 {% with t=object %}
-<h1 class="h4 titulo-secao mb-3">Registro de teste — {{ t.acao.modulo }}
+<h1 class="h4 titulo-secao mb-3">Registro de teste — {{ t.acao.alvo }}
   <span class="status status-{{ t.status }} align-middle">{{ t.get_status_display }}</span> <span class="indicador {{ t.indicador }} align-middle"></span></h1>
 <p class="text-secondary">Ação <a href="{% url 'argus:acao' t.acao_id %}">#{{ t.acao_id }} {{ t.acao.tipo }}</a> · projeto {{ t.acao.projeto }} ·
   cobertura atualizada em {{ t.data_atualizacao_cobertura|date:"d/m/Y"|default:"—" }}</p>

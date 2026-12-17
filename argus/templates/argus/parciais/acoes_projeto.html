@@ -1,0 +1,10 @@
+{% if acoes_projeto %}
+<div class="card card-argus mb-3"><div class="card-header"><i class="bi bi-kanban"></i> Ações do projeto (sem módulo)</div><div class="table-responsive">
+  <table class="table table-argus table-hover table-sm mb-0">
+  <thead><tr><th>#</th><th>Ação</th><th>O que deve ser feito</th><th>Analista</th><th>Status</th><th>Previstas</th><th>Fim previsto</th><th>Conclusão</th></tr></thead>
+  <tbody>{% for a in acoes_projeto %}
+    <tr><td><a class="link-linha" href="{% url 'argus:acao' a.pk %}">#{{ a.pk }}</a></td><td>{{ a.tipo }}</td><td>{{ a.descricao|truncatechars:70 }}</td>
+      <td>{{ a.analista|default:"—" }}</td><td><span class="status status-{{ a.status }}">{{ a.get_status_display }}</span>{% if a.em_atraso %} <span class="status atraso">Em atraso</span>{% endif %}</td>
+      <td>{{ a.horas_previstas }}</td><td>{{ a.data_fim_prevista|date:"d/m/Y"|default:"—" }}</td><td>{{ a.data_conclusao|date:"d/m/Y"|default:"—" }}</td></tr>
+  {% endfor %}</tbody></table></div></div>
+{% endif %}

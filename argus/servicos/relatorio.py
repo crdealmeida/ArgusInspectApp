@@ -44,6 +44,13 @@ def _dia(valor):
     return timezone.localtime(valor).date() if hasattr(valor, "hour") else valor
 
 
+def _teste_satisfatorio(config, t):
+    """Unitário: cobertura acima das metas. Aceitação/integração (sem cobertura): scripts todos OK e sem pendência."""
+    if t.mede_cobertura:
+        return _satisfatorio(config, t.cobertura_nova, t.cobertura_total)
+    return bool(t.scripts_codificados) and t.scripts_ok == t.scripts_codificados and not t.pendencia
+
+
 def _satisfatorio(config, nova, total):
     """Satisfatório = os dois percentuais informados e acima das metas ("maior que", não "maior ou igual")."""
     return nova is not None and total is not None and nova > config.meta_cobertura_nova and total > config.meta_cobertura_total
@@ -55,7 +62,7 @@ def coletar(projeto, agora=None):
                            meta_nova=config.meta_cobertura_nova, meta_total=config.meta_cobertura_total)
 
     acoes = list(projeto.acoes.exclude(status=Acao.Status.INVALIDADO)
-                 .select_related("modulo", "tipo", "analista", "registro_teste", "registro_teste__analista"))
+                 .select_related("modulo", "tipo", "analista", "registro_teste", "registro_teste__analista", "registro_teste__acao__tipo"))
     nao_abertas = (Acao.Status.CONCLUIDO, Acao.Status.CANCELADO)
 
     # Equipe: primeira ação = a mais antiga; conclusão = a mais recente entre as concluídas.
@@ -87,9 +94,10 @@ def coletar(projeto, agora=None):
             continue
         analista = t.analista or a.analista
         cancelado = t.status == RegistroTeste.Status.CANCELADO
-        ok = _satisfatorio(config, t.cobertura_nova, t.cobertura_total)
+        ok = _teste_satisfatorio(config, t)
         dados.testes.append({
-            "modulo": a.modulo.nome, "status": t.get_status_display(), "nova": t.cobertura_nova,
+            "modulo": a.alvo if a.modulo_id else f"{a.tipo.nome}: {a.descricao[:40]}", "mede_cobertura": t.mede_cobertura,
+            "status": t.get_status_display(), "nova": t.cobertura_nova,
             "total": t.cobertura_total, "analista": analista.nome if analista else "",
             "cancelado": cancelado, "satisfatorio": ok,
             "atencao": not cancelado and (not ok or t.status != RegistroTeste.Status.CONCLUIDO),
@@ -100,10 +108,10 @@ def coletar(projeto, agora=None):
     for i in (Inspecao.objects.filter(projeto=projeto).exclude(status=Inspecao.Status.IMPLANTADO)
               .select_related("modulo").order_by("modulo__nome")):
         dados.inspecoes_pend.append((i.modulo.nome, i.get_status_display()))
-    for a in sorted(acoes, key=lambda x: (x.modulo.nome, x.id)):
+    for a in sorted(acoes, key=lambda x: (x.alvo.lower(), x.id)):
         if a.status != Acao.Status.CONCLUIDO:
             obs = f"Em atraso desde {a.data_fim_prevista:%d/%m/%Y}" if a.em_atraso else ""
-            dados.acoes_pend.append((str(a.tipo), a.modulo.nome, a.analista.nome if a.analista else "—",
+            dados.acoes_pend.append((str(a.tipo), a.alvo, a.analista.nome if a.analista else "—",
                                      a.get_status_display(), obs))
     return dados
 
@@ -268,7 +276,7 @@ def gerar_pdf(d: DadosRelatorio) -> bytes:
     for i, t in enumerate(d.testes):
         if t["cancelado"]:
             res = "—"
-        elif t["nova"] is None or t["total"] is None:
+        elif t["mede_cobertura"] and (t["nova"] is None or t["total"] is None):
             res = '<font color="#c0392b"><b>Sem cobertura</b></font>'
         else:
             res = ('<font color="#1e7b45"><b>Satisfatório</b></font>' if t["satisfatorio"]

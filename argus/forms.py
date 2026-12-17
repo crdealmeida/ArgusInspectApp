@@ -102,7 +102,9 @@ class AcaoForm(EstiloBootstrap, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["tipo"].queryset = TipoAcao.objects.filter(ativo=True)
+        self.fields["tipo"].queryset = _ativos_ou_atual(TipoAcao, self.instance.tipo_id)
+        self.fields["modulo"].required = False  # ações do projeto não têm módulo; a regra por tipo está em Acao.clean
+        self.fields["modulo"].help_text = "Vazio nas ações do projeto (ex.: Registrar RDM, Testar aceitação)."
         self.fields["analista"].queryset = Analista.objects.filter(ativo=True)
         self.fields["projeto"].queryset = Projeto.objects.exclude(status__in=[Projeto.Status.CANCELADO, Projeto.Status.IMPLANTADO])
         if self.instance.pk:
@@ -130,6 +132,8 @@ class TransicaoAcaoForm(EstiloBootstrap, forms.Form):
 
 
 class RegistroTesteForm(EstiloBootstrap, forms.ModelForm):
+    CAMPOS_COBERTURA = ("cobertura_nova", "cobertura_preexistente", "cobertura_total")
+
     class Meta:
         model = RegistroTeste
         fields = ["analista", "data_inicio", "data_fim_prevista", "data_finalizacao", "horas_planejadas",
@@ -137,6 +141,13 @@ class RegistroTesteForm(EstiloBootstrap, forms.ModelForm):
                   "pendencia", "descricao_pendencia", "observacao"]
         widgets = {"data_inicio": DATA, "data_fim_prevista": DATA, "data_finalizacao": DATA, "horas_planejadas": HORAS,
                    "observacao": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Testes de aceitação/integração não medem cobertura de código: os percentuais nem aparecem.
+        if self.instance.pk and not self.instance.mede_cobertura:
+            for campo in self.CAMPOS_COBERTURA:
+                del self.fields[campo]
 
 
 class TransicaoTesteForm(EstiloBootstrap, forms.Form):
