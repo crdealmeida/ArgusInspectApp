@@ -10,7 +10,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from argus.forms import PacoteForm
-from argus.models import Acao, Analista, Feriado, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao
+from argus.models import Acao, Analista, Feriado, Inspecao, LogImportacao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao
 from argus.servicos import status as servico
 from argus.servicos.feriados import calcular_pascoa, carregar_feriados
 from argus.servicos.prazo import calcular_fim_previsto
@@ -463,8 +463,8 @@ class ImportacaoTestes(BaseArgus):
         return self.client.post(reverse("argus:importar_enviar", args=[slug]), {"arquivo": _planilha(slug, linhas, **kw)})
 
     def resultado(self):
-        itens = self.client.session["argus_importacao_resultado"]["linhas"]
-        return {i["n"]: i for i in itens}
+        log = LogImportacao.objects.get(pk=self.client.session["argus_importacao_resultado"])
+        return {i["n"]: i for i in log.detalhes}
 
     def test_modelos_marcam_obrigatorios_com_asterisco(self):
         import io
@@ -584,6 +584,24 @@ class ImportacaoTestes(BaseArgus):
         self.client.post(reverse("argus:importar_painel", args=["testes"]), {"acao": "importar", "projeto": str(self.projeto.pk), "analista_2": str(self.outro.pk)})
         self.assertEqual(RegistroTeste.objects.get().status, "INICIADO")
 
+    def test_log_registra_usuario_data_arquivo_e_projeto(self):
+        self.enviar("modulos", [{"nome": "SYS0010", "linguagem": "COBOL", "titulo": "t"}, {"nome": "sys2583", "linguagem": "COBOL", "titulo": "t"}])
+        log = LogImportacao.objects.get()
+        self.assertEqual((log.usuario, log.usuario_nome, log.arquivo, log.tipo), (self.usuario, "admin", "carga.xlsx", "modulos"))
+        self.assertEqual((log.incluidos, log.ignorados, log.erros), (1, 1, 0))
+        self.assertIsNotNone(log.data_hora)
+        resposta = self.client.get(reverse("argus:importar_resultado"))
+        for texto in ("admin", "carga.xlsx", "Usuário", "Data e hora"):
+            self.assertContains(resposta, texto)
+        self.enviar("acoes", [{"modulo": "SYS2583", "tipo": "Alterar", "horas": "4"}])
+        self.client.post(reverse("argus:importar_painel", args=["acoes"]), {"acao": "importar", "projeto": str(self.projeto.pk)})
+        ultimo = LogImportacao.objects.first()
+        self.assertEqual((ultimo.tipo, ultimo.projeto, ultimo.incluidos), ("acoes", self.projeto, 1))
+        historico = self.client.get(reverse("argus:importar_historico"))
+        self.assertContains(historico, "carga.xlsx")
+        self.assertContains(historico, reverse("argus:importar_log", args=[log.pk]))
+        self.assertContains(self.client.get(reverse("argus:importar_log", args=[log.pk])), "SYS0010")
+
     def test_leitura_csv_e_erros_de_arquivo(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -644,6 +662,9 @@ class ImportacaoPermissaoEAjudaTestes(TestCase):
             self.assertEqual(self.client.post(reverse(f"argus:{rota}", args=args)).status_code, 302, rota)
         self.client.force_login(self.usuarios[1])
         self.assertContains(self.client.get(reverse("argus:painel")), reverse("argus:importar"))
+        self.client.force_login(self.usuarios[2])
+        for rota in ("importar_historico", "importar_resultado"):
+            self.assertEqual(self.client.get(reverse(f"argus:{rota}")).status_code, 302, rota)
         self.client.force_login(self.sem_vinculo)
         self.assertEqual(self.client.post(reverse("argus:importar_enviar", args=["modulos"])).status_code, 302)
         self.assertEqual(self.client.get(reverse("argus:importar_modelo", args=["inexistente"])).status_code, 404)

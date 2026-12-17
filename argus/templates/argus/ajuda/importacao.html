@@ -18,6 +18,9 @@
 Escolha o projeto, o analista (se quiser o mesmo para todas) e clique em <em>Aplicar e conferir</em>: o painel refaz a conferência e mostra o que já existe naquele projeto. O mesmo analista para todas só preenche as linhas vazias, a menos que marque <em>Substituir os já escolhidos</em>. Nada é gravado até clicar em <strong>Importar</strong>; <em>Cancelar</em> descarta a carga.</p>
 <p>Testes com status <em>Iniciado</em> ou posterior <strong>exigem analista</strong>; sem ele a linha dá erro ao gravar.</p>
 
+<h2>Histórico (log) das cargas</h2>
+<p>Toda carga concluída fica registrada com <strong>usuário, data e hora, nome do arquivo</strong>, projeto (em testes e ações), as quantidades e o resultado de cada linha. Veja em <em>Importar › Histórico</em>; <em>Detalhes</em> abre o resultado linha a linha. O log não é apagado, mesmo que o usuário ou o projeto sejam excluídos depois. Cargas canceladas no painel não geram log.</p>
+
 <h2>Colunas de cada planilha</h2>
 {% for e in entidades %}
 <h3 id="{{ e.slug }}"><i class="bi {{ e.icone }}"></i> {{ e.rotulo }}</h3>

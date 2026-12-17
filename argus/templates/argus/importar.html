@@ -3,7 +3,8 @@
 {% block conteudo %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h4 titulo-secao mb-0"><i class="bi bi-upload"></i> Importar dados</h1>
-  <a class="btn-argus" href="{% url 'argus:ajuda_secao' 'importacao' %}"><i class="bi bi-question-circle"></i> Como importar</a>
+  <div class="d-flex gap-2"><a class="btn-argus" href="{% url 'argus:importar_historico' %}"><i class="bi bi-clock-history"></i> Histórico</a>
+  <a class="btn-argus" href="{% url 'argus:ajuda_secao' 'importacao' %}"><i class="bi bi-question-circle"></i> Como importar</a></div>
 </div>
 <p class="text-secondary">Baixe a planilha modelo, preencha e envie em .xlsx ou .csv. Registros que já existem são ignorados, nunca alterados.
   Para <strong>testes</strong> e <strong>ações</strong>, depois do envio abre o painel para vincular o analista antes de gravar.</p>

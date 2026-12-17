@@ -151,6 +151,7 @@ no cadastro de analistas). Grupos do Django não são mais usados nas telas.
 - Importa **módulos, pacotes, testes e ações** de .xlsx ou .csv (limites: 5 MB, 5.000 linhas). **Somente analista nível 1** (e superusuário): o menu não aparece e as URLs retornam acesso negado para os demais.
 - Modelos gerados pelo sistema; colunas obrigatórias com `*` no título; a aba "Instruções" documenta as colunas.
 - **Chave de existência** (registro existente é ignorado, nunca atualizado): módulo = nome (sem diferenciar caixa); pacote = requisição; teste = projeto + módulo com ação Testar não cancelada/invalidada; ação = projeto + módulo + tipo (idem).
+- **Log permanente** de cada carga concluída (`LogImportacao`): usuário, data/hora, arquivo, projeto, quantidades e resultado por linha; tela Importar › Histórico (só nível 1). Carga cancelada no painel não gera log.
 - Cada linha grava em transação própria: erro em uma não bloqueia as demais; o resultado lista o motivo por linha.
 - Módulos e pacotes gravam direto; testes e ações passam por um **painel de vínculo de analista** (por linha ou "mesmo analista para todas"), com prévia antes de gravar.
 - Ações importadas nascem **Pendentes**; ação do tipo Testar não entra pela planilha de ações. A ação Testar criada pela planilha de testes também nasce Pendente.

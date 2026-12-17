@@ -580,3 +580,31 @@ class Inspecao(Auditoria, ComHistorico):
     def registro_teste(self):
         acao = self.acao_teste
         return getattr(acao, "registro_teste", None) if acao else None
+
+
+class LogImportacao(models.Model):
+    """Registro permanente de cada carga em lote: quem importou, quando, qual arquivo e o que aconteceu em cada linha."""
+
+    tipo = models.CharField(max_length=20)                 # modulos | pacotes | testes | acoes
+    arquivo = models.CharField("arquivo", max_length=255)
+    # Nome guardado como texto para o log continuar legível se o usuário ou o projeto forem excluídos.
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    usuario_nome = models.CharField(max_length=150)
+    projeto = models.ForeignKey("Projeto", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    projeto_texto = models.CharField(max_length=255, blank=True)
+    data_hora = models.DateTimeField(auto_now_add=True)
+    incluidos = models.PositiveIntegerField(default=0)
+    ignorados = models.PositiveIntegerField(default=0)
+    erros = models.PositiveIntegerField(default=0)
+    detalhes = models.JSONField(default=list)              # [{"n", "descricao", "situacao", "mensagens"}]
+
+    class Meta:
+        ordering = ["-data_hora", "-id"]
+        verbose_name = "log de importação"
+        verbose_name_plural = "logs de importação"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · {self.arquivo} · {self.data_hora:%d/%m/%Y %H:%M}"
+
+    def get_tipo_display(self):
+        return {"modulos": "Módulos", "pacotes": "Pacotes", "testes": "Testes", "acoes": "Ações"}.get(self.tipo, self.tipo)

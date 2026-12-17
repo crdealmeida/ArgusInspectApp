@@ -9,10 +9,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
 from django.views import View
-from django.views.generic import TemplateView
+from django.views.generic import ListView, TemplateView
 
 from argus.acesso import INCLUIR, perfil_da_requisicao
-from argus.models import Analista, Projeto
+from argus.models import Analista, LogImportacao, Projeto
 from argus.servicos import importacao
 from argus.views import Acesso
 
@@ -64,8 +64,14 @@ class ImportarModelo(ImportacaoDoTipo, View):
 
 
 def _guardar_resultado(request, entidade, arquivo, itens, projeto=None):
-    request.session[CHAVE_RESULTADO] = {"tipo": entidade.slug, "rotulo": entidade.rotulo, "arquivo": arquivo, "linhas": itens,
-                                        "projeto": str(projeto) if projeto else ""}
+    """Grava o log permanente da carga (usuário, data/hora, arquivo, projeto, linhas) e guarda seu id para a tela de resultado."""
+    contagem = {s: sum(1 for i in itens if i["situacao"] == s) for s in ("criado", "ignorado", "erro")}
+    log = LogImportacao.objects.create(
+        tipo=entidade.slug, arquivo=arquivo[:255], usuario=request.user, usuario_nome=request.user.get_full_name() or request.user.get_username(),
+        projeto=projeto, projeto_texto=f"{projeto.numero_identificador} — {projeto.titulo}"[:255] if projeto else "",
+        incluidos=contagem["criado"], ignorados=contagem["ignorado"], erros=contagem["erro"], detalhes=itens,
+    )
+    request.session[CHAVE_RESULTADO] = log.pk
     request.session.pop(CHAVE_PENDENTE, None)
 
 
@@ -162,16 +168,31 @@ class ImportarPainel(ImportacaoDoTipo, TemplateView):
         )
 
 
-class ImportarResultado(LoginRequiredMixin, TemplateView):
+class ImportarResultado(Acesso, TemplateView):
+    """Resultado da carga recém-gravada (lido do log) ou, com <pk>, de uma carga antiga do histórico."""
+
+    recurso, operacao = "importacao", INCLUIR
     template_name = "argus/importar_resultado.html"
 
     def get(self, request, *args, **kwargs):
-        if CHAVE_RESULTADO not in request.session:
+        pk = kwargs.get("pk") or request.session.get(CHAVE_RESULTADO)
+        self.log = LogImportacao.objects.filter(pk=pk).first() if pk else None
+        if self.log is None:
             return redirect("argus:importar")
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
-        resultado = self.request.session[CHAVE_RESULTADO]
-        itens = resultado["linhas"]
-        contagem = {s: sum(1 for i in itens if i["situacao"] == s) for s in ("criado", "ignorado", "erro")}
-        return super().get_context_data(resultado=resultado, itens=itens, contagem=contagem, **kwargs)
+        log = self.log
+        contagem = {"criado": log.incluidos, "ignorado": log.ignorados, "erro": log.erros}
+        return super().get_context_data(log=log, itens=log.detalhes, contagem=contagem, **kwargs)
+
+
+class ImportarHistorico(Acesso, ListView):
+    """Histórico das cargas (quem, quando, arquivo), da mais recente para a mais antiga."""
+
+    recurso, operacao = "importacao", INCLUIR
+    template_name = "argus/importar_historico.html"
+    context_object_name = "logs"
+
+    def get_queryset(self):
+        return LogImportacao.objects.defer("detalhes")[:300]
