@@ -1,10 +1,10 @@
 """Formulários das telas do Argus (cadastros e transições de status)."""
 
 from django import forms
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 
 from argus.models import (
-    Acao, Analista, Configuracao, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
+    Acao, Analista, Configuracao, Inspecao, Linguagem, Modulo, Pacote, Plataforma, Projeto, RegistroTeste, Sistema, TipoAcao,
 )
 from argus.servicos.status import TRANSICOES_PACOTE, destinos_acao, destinos_teste
 
@@ -47,13 +47,33 @@ class ParametrosForm(EstiloBootstrap, forms.ModelForm):
                    for c in fields}
 
 
+class SelectLinguagem(forms.Select):
+    """Leva a cada opção as regras da linguagem (padrão mainframe, plataforma sugerida) para o script da tela."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        opcao = super().create_option(name, value, label, selected, index, subindex, attrs)
+        linguagem = getattr(value, "instance", None)
+        if linguagem is not None:
+            opcao["attrs"]["data-mainframe"] = "1" if linguagem.mainframe else "0"
+            opcao["attrs"]["data-plataforma"] = str(linguagem.plataforma_padrao_id or "")
+        return opcao
+
+
+def _ativos_ou_atual(modelo, atual_id):
+    """Só os itens ativos do domínio, mais o já gravado no registro (mesmo inativo) para ele não perder o valor ao editar."""
+    return modelo.objects.filter(Q(ativo=True) | Q(pk=atual_id))
+
+
 class ModuloForm(EstiloBootstrap, forms.ModelForm):
     class Meta:
         model = Modulo
         fields = ["nome", "linguagem", "sistema", "plataforma", "titulo", "descricao"]
+        widgets = {"linguagem": SelectLinguagem}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["linguagem"].queryset = _ativos_ou_atual(Linguagem, self.instance.linguagem_id)
+        self.fields["plataforma"].queryset = _ativos_ou_atual(Plataforma, self.instance.plataforma_id)
         self.fields["sistema"].queryset = Sistema.objects.filter(ativo=True)
         self.fields["nome"].widget.attrs["autocomplete"] = "off"
 

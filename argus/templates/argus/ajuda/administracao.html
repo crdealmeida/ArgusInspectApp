@@ -5,6 +5,9 @@
 <ul>
   <li><strong>Sistemas</strong>: siglas de 3 letras dos sistemas de negócio (necessárias para os módulos mainframe).</li>
   <li><strong>Feriados</strong>: os nacionais e de Brasília já vêm carregados; inclua outras datas sem expediente. A recarga de anos é feita por <code>python manage.py carregar_feriados --de 2027 --ate 2040</code>.</li>
-  <li><strong>Tipos de ação</strong>: lista editável (o código TESTAR é fixo).</li>
+  <li><strong>Tipos de ação</strong>: domínio das ações. Cadastre novos, ajuste a ordem e inative os que não usa. O tipo <em>Testar</em> (código TESTAR) é fixo: não pode ser excluído nem inativado. Tipo já usado por ações só pode ser inativado.</li>
+  <li><strong>Linguagens</strong>: domínio das linguagens dos módulos. A marca <em>padrão mainframe</em> liga as regras de nome do mainframe (3 a 8 letras maiúsculas ou números, começando pela sigla de um sistema); sem ela o nome é livre e o sistema é escolhido na tela. Em <em>plataforma sugerida</em> indique a plataforma que vem preenchida no cadastro.</li>
+  <li><strong>Plataformas</strong>: domínio das plataformas dos módulos.</li>
+  <li>Itens <strong>inativos</strong> deixam de aparecer nos cadastros, nos modelos de importação e na importação, mas os módulos e ações que já os usam não mudam. Um item em uso não pode ser excluído, apenas inativado. As listas dos modelos de planilha e das telas vêm sempre desses cadastros.</li>
   <li><strong>Usuários</strong>: criação de logins e senhas (mínimo de 10 caracteres). Depois, vincule o usuário a um analista.</li>
 </ul>

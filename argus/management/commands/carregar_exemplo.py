@@ -11,7 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from argus.models import Acao, Analista, Inspecao, Modulo, Pacote, Projeto, Sistema, TipoAcao
+from argus.models import Acao, Analista, Inspecao, Linguagem, Modulo, Pacote, Projeto, Sistema, TipoAcao
 from argus.servicos import status as servico
 
 
@@ -41,7 +41,7 @@ class Command(BaseCommand):
         ]
         modulos = {}
         for nome, linguagem, dev, testador, (total, novo, ok, qtd), obs in linhas:
-            m = Modulo(nome=nome, linguagem=linguagem, titulo=f"Programa {nome}", criado_por=usuario)
+            m = Modulo(nome=nome, linguagem=Linguagem.objects.get(nome=linguagem), titulo=f"Programa {nome}", criado_por=usuario)
             m.full_clean()
             m.save()
             modulos[nome] = m

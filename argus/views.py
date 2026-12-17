@@ -23,7 +23,7 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 from argus import forms
 from argus.acesso import ALTERAR, EXCLUIR, INCLUIR, VER, perfil_da_requisicao  # noqa: F401
 from argus.models import (
-    Acao, Analista, Configuracao, Inspecao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
+    Acao, Analista, Configuracao, Inspecao, Linguagem, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao,
 )
 from argus.servicos import graficos, relatorio
 from argus.servicos import status as servico
@@ -240,18 +240,18 @@ class ModuloLista(Acesso, ListView):
     paginate_by = POR_PAGINA
 
     def get_queryset(self):
-        qs = Modulo.objects.select_related("sistema").annotate(n_acoes=Count("acoes", distinct=True))
+        qs = Modulo.objects.select_related("sistema", "linguagem", "plataforma").annotate(n_acoes=Count("acoes", distinct=True))
         g = self.request.GET
         if termo := g.get("q", "").strip():
             qs = qs.filter(Q(nome__icontains=termo) | Q(titulo__icontains=termo))
         if g.get("linguagem"):
-            qs = qs.filter(linguagem=g["linguagem"])
+            qs = qs.filter(linguagem_id=g["linguagem"]) if g["linguagem"].isdigit() else qs
         if g.get("sistema"):
             qs = qs.filter(sistema_id=g["sistema"])
         return qs
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(linguagens=Modulo.Linguagem.choices, sistemas=Sistema.objects.all(), **kwargs)
+        return super().get_context_data(linguagens=Linguagem.objects.all(), sistemas=Sistema.objects.all(), **kwargs)
 
 
 class ModuloNovo(CriacaoComAutor):
@@ -683,7 +683,7 @@ class InspecaoLista(Acesso, ListView):
             escritor.writerow([
                 inspecao.modulo.nome, linha["analista"] or "", linha["testador"] or "",
                 (p.modulo_guia.nome if p and p.modulo_guia_id else ""), inspecao.get_status_display(),
-                p.numero_requisicao if p else "", inspecao.modulo.get_linguagem_display(),
+                p.numero_requisicao if p else "", inspecao.modulo.linguagem,
                 fmt(timezone.localtime(dev.data_inicio).date() if dev and dev.data_inicio else None),
                 fmt(t.data_finalizacao if t else None), fmt(t.data_atualizacao_cobertura if t else None),
                 linha["indicador"], t.cobertura_total if t else "", t.cobertura_nova if t else "",

@@ -29,7 +29,7 @@
       <td class="fw-semibold">{{ i.pacote.modulo_guia|default:"—" }}</td>
       <td><span class="status status-{{ i.status }}">{{ i.get_status_display }}</span></td>
       <td>{% if i.pacote %}{% if perfil|pode:"pacote" %}<a href="{% url 'argus:pacote' i.pacote.pk %}">{{ i.pacote.numero_requisicao }}</a>{% else %}{{ i.pacote.numero_requisicao }}{% endif %}{% else %}—{% endif %}</td>
-      <td>{{ i.modulo.get_linguagem_display }}</td>
+      <td>{{ i.modulo.linguagem }}</td>
       <td>{{ l.acao_dev.data_inicio|date:"d/m/Y"|default:"" }}</td>
       <td>{{ t.data_finalizacao|date:"d/m/Y"|default:"" }}</td>
       <td>{{ t.data_atualizacao_cobertura|date:"d/m/Y"|default:"" }}</td>

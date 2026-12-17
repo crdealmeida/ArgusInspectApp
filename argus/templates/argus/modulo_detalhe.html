@@ -11,7 +11,7 @@
 </div>
 <div class="card card-argus mb-4"><div class="card-body"><dl class="row dl-argus mb-0">
   <dt class="col-sm-3">Título</dt><dd class="col-sm-9">{{ m.titulo }}</dd>
-  <dt class="col-sm-3">Linguagem / plataforma</dt><dd class="col-sm-9">{{ m.get_linguagem_display }} / {{ m.get_plataforma_display|default:"—" }}</dd>
+  <dt class="col-sm-3">Linguagem / plataforma</dt><dd class="col-sm-9">{{ m.linguagem }} / {{ m.plataforma|default:"—" }}</dd>
   <dt class="col-sm-3">Sistema</dt><dd class="col-sm-9">{{ m.sistema|default:"—" }}</dd>
   <dt class="col-sm-3">Descrição</dt><dd class="col-sm-9">{{ m.descricao|default:"—" }}</dd>
   <dt class="col-sm-3">Incluído por</dt><dd class="col-sm-9">{{ m.criado_por|default:"—" }} em {{ m.criado_em|date:"d/m/Y H:i" }}</dd>

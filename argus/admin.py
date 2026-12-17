@@ -20,12 +20,50 @@ class FeriadoAdmin(admin.ModelAdmin):
 
 @admin.register(models.TipoAcao)
 class TipoAcaoAdmin(admin.ModelAdmin):
-    list_display = ["nome", "codigo", "ordem", "ativo"]
-    list_editable = ["ordem", "ativo"]
+    """Domínio de tipos de ação. Tipo já usado por ações não pode ser excluído (só inativado)."""
+
+    list_display = ["nome", "codigo", "ordem", "ativo", "em_uso"]
+    list_editable = ["ordem"]  # "ativo" só na ficha: lá o tipo Testar é protegido
+    search_fields = ["nome", "codigo"]
+
+    @admin.display(description="ações")
+    def em_uso(self, obj):
+        return obj.acoes.count()
 
     def get_readonly_fields(self, request, obj=None):
         # O código TESTAR é usado pelas regras; trocar o código quebraria o vínculo com os testes.
         return ["codigo"] if obj else []
+
+    def has_delete_permission(self, request, obj=None):
+        return not (obj and obj.e_teste) and super().has_delete_permission(request, obj)
+
+    def save_model(self, request, obj, form, change):
+        if obj.e_teste:  # sem o tipo Testar ativo o sistema não cria os registros de teste
+            obj.ativo = True
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(models.Plataforma)
+class PlataformaAdmin(admin.ModelAdmin):
+    list_display = ["nome", "ordem", "ativo", "em_uso"]
+    list_editable = ["ordem", "ativo"]
+    search_fields = ["nome"]
+
+    @admin.display(description="módulos")
+    def em_uso(self, obj):
+        return obj.modulos.count()
+
+
+@admin.register(models.Linguagem)
+class LinguagemAdmin(admin.ModelAdmin):
+    list_display = ["nome", "mainframe", "plataforma_padrao", "ordem", "ativo", "em_uso"]
+    list_editable = ["ordem", "ativo"]
+    list_filter = ["mainframe", "ativo"]
+    search_fields = ["nome"]
+
+    @admin.display(description="módulos")
+    def em_uso(self, obj):
+        return obj.modulos.count()
 
 
 @admin.register(models.Configuracao)

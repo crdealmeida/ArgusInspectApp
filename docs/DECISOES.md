@@ -158,7 +158,14 @@ no cadastro de analistas). Grupos do Django não são mais usados nas telas.
 - **Projeto não vai na planilha**: em testes e ações é escolhido no painel, uma vez por carga (obrigatório para conferir e gravar), para não gravar no projeto errado por erro de digitação. Pacotes não têm projeto. Analista: por nome, apelido ou ID funcional entre os ativos, ou escolhido no painel.
 - **Ajuda**: central com índice, busca (sem acento) e 13 seções; o link "Ajuda" do menu abre a seção da tela atual. As colunas das planilhas na ajuda vêm do próprio código.
 
-## 12. Técnica
+## 12. Domínios na Administração (17/12/2026)
+
+- **Tipos de ação, Linguagens e Plataformas** são tabelas de domínio mantidas na Administração do Django (cadastrar, ordenar, inativar). Telas, formulários e modelos de importação usam apenas os itens ativos; o item já gravado num registro continua válido mesmo inativo.
+- Item em uso não é excluído (só inativado). O tipo de ação TESTAR não é excluído nem inativado (as regras de teste dependem dele).
+- A **linguagem** tem a marca *padrão mainframe* (regra de nome de 3 a 8 caracteres iniciada pela sigla do sistema) e a *plataforma sugerida*. Antes isso estava fixo no código por nome (COBOL, NATURAL, JCL).
+- Migrações 0006–0008 convertem os módulos existentes sem perda (texto → chave do domínio); não há retorno (reverso) dessa conversão.
+
+## 13. Técnica
 - Python 3.12+, Django 5.2 LTS, PostgreSQL (SQLite só para avaliação), Bootstrap 5.3 e
   Bootstrap Icons servidos localmente (funciona sem internet na intranet), Waitress como servidor
   e WhiteNoise para os estáticos.

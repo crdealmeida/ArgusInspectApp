@@ -25,7 +25,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from argus.models import (
-    Acao, Analista, Modulo, Pacote, RegistroTeste, Sistema, TipoAcao,
+    Acao, Analista, Linguagem, Modulo, Pacote, Plataforma, RegistroTeste, Sistema, TipoAcao,
     validar_multiplo_meia_hora,
 )
 from argus.servicos import status as servico
@@ -102,15 +102,16 @@ def _entidades():
     modulos = Entidade(
         "modulos", "Módulos", "módulo", "importacao", "bi-box-seam",
         (
-            Coluna("nome", "Nome", True, "Sem espaços. COBOL/NATURAL/JCL: 3 a 8 letras maiúsculas ou números; os 3 primeiros "
-                   "caracteres são a sigla de um sistema cadastrado. JAVA/HTML: até 60 caracteres.", "ALRPS001", "texto"),
-            Coluna("linguagem", "Linguagem", True, "COBOL, NATURAL, JCL, JAVA ou HTML.", "COBOL",
-                   lista=tuple(v for v, _ in Modulo.Linguagem.choices)),
+            Coluna("nome", "Nome", True, "Sem espaços. Linguagens de padrão mainframe (ex.: COBOL, NATURAL, JCL): 3 a 8 letras "
+                   "maiúsculas ou números, os 3 primeiros são a sigla de um sistema cadastrado. As demais (ex.: JAVA, HTML): até 60 caracteres.",
+                   "ALRPS001", "texto"),
+            Coluna("linguagem", "Linguagem", True, "Uma linguagem cadastrada e ativa (Administração › Linguagens). A lista do modelo "
+                   "vem do cadastro.", "COBOL"),
             Coluna("titulo", "Título", True, "Até 60 caracteres.", "Cálculo de encargos"),
-            Coluna("sistema", "Sistema", False, "Sigla do sistema (3 letras). Obrigatória para JAVA e HTML; nos módulos "
-                   "mainframe é deduzida do nome.", "ALR", aliases=("sigla", "sigla do sistema")),
-            Coluna("plataforma", "Plataforma", False, "Alta, Baixa estático ou Baixa não estático. Vazio = Alta nos mainframe.",
-                   "Alta", lista=tuple(r for _, r in Modulo.Plataforma.choices)),
+            Coluna("sistema", "Sistema", False, "Sigla do sistema (3 letras). Obrigatória para linguagens fora do padrão mainframe; "
+                   "nas de padrão mainframe é deduzida do nome.", "ALR", aliases=("sigla", "sigla do sistema")),
+            Coluna("plataforma", "Plataforma", False, "Uma plataforma cadastrada e ativa (Administração › Plataformas). Vazio = a "
+                   "plataforma sugerida da linguagem.", "Alta"),
             Coluna("descricao", "Descrição", False, "Até 255 caracteres.", "Rotina de multa e juros"),
         ),
         "nome do módulo (sem diferenciar maiúsculas de minúsculas)",
@@ -186,8 +187,14 @@ AZUL, OURO, GELO = "0B1933", "E5C158", "F0F6FF"
 def gerar_modelo_xlsx(entidade):
     """Planilha com a aba "Dados" (cabeçalhos; obrigatórios com *) e a aba "Instruções"."""
     colunas = entidade.colunas
-    if entidade.slug == "acoes":  # a lista de tipos vem do banco (editável na Administração)
-        colunas = tuple(replace(c, lista=_tipos_para_lista(False)) if c.chave == "tipo" else c for c in colunas)
+    # As listas de domínio vêm do banco (editáveis na Administração), por isso entram só aqui e não na definição fixa.
+    listas = {}
+    if entidade.slug == "acoes":
+        listas["tipo"] = _tipos_para_lista(False)
+    if entidade.slug == "modulos":
+        listas["linguagem"] = tuple(Linguagem.objects.filter(ativo=True).values_list("nome", flat=True))
+        listas["plataforma"] = tuple(Plataforma.objects.filter(ativo=True).values_list("nome", flat=True))
+    colunas = tuple(replace(c, lista=listas[c.chave]) if c.chave in listas else c for c in colunas)
     wb = Workbook()
     ws = wb.active
     ws.title = "Dados"
@@ -410,10 +417,22 @@ class Contexto:
         return self._uma_vez("com_acao", carregar)
 
     @property
+    def linguagens(self):
+        return self._uma_vez("linguagens", lambda: {norm(x.nome): x for x in Linguagem.objects.filter(ativo=True)})
+
+    @property
+    def nomes_linguagens(self):
+        return [x.nome for x in self.linguagens.values()]
+
+    @property
+    def plataformas(self):
+        return self._uma_vez("plataformas", lambda: {norm(x.nome): x for x in Plataforma.objects.filter(ativo=True)})
+
+    @property
     def tipos(self):
         def carregar():
             mapa = {}
-            for t in TipoAcao.objects.all():
+            for t in TipoAcao.objects.filter(ativo=True):
                 mapa[norm(t.codigo)] = mapa[norm(t.nome)] = t
             return mapa
         return self._uma_vez("tipos", carregar)
@@ -480,15 +499,14 @@ def _analisar_modulo(v, ctx, **_):
     if faltam:
         return _erro("Campos obrigatórios vazios: " + ", ".join(faltam) + ".")
     ctx.vistos.add(("modulo", nome.lower()))
-    linguagem = v["linguagem"].strip().upper()
-    if linguagem not in Modulo.Linguagem.values:
-        return _erro(f"Linguagem “{v['linguagem']}” inválida (use COBOL, NATURAL, JCL, JAVA ou HTML).")
+    linguagem = ctx.linguagens.get(norm(v["linguagem"]))
+    if linguagem is None:
+        return _erro(f"Linguagem “{v['linguagem']}” não encontrada entre as cadastradas e ativas ({', '.join(ctx.nomes_linguagens)}).")
     modulo = Modulo(nome=nome, linguagem=linguagem, titulo=v["titulo"].strip(), descricao=v.get("descricao", "").strip())
     if v.get("plataforma", "").strip():
-        plataformas = {norm(c): c for c, _ in Modulo.Plataforma.choices} | {norm(r): c for c, r in Modulo.Plataforma.choices}
-        modulo.plataforma = plataformas.get(norm(v["plataforma"]))
-        if not modulo.plataforma:
-            return _erro(f"Plataforma “{v['plataforma']}” inválida (Alta, Baixa estático ou Baixa não estático).")
+        modulo.plataforma = ctx.plataformas.get(norm(v["plataforma"]))
+        if modulo.plataforma is None:
+            return _erro(f"Plataforma “{v['plataforma']}” não encontrada entre as cadastradas e ativas.")
     if v.get("sistema", "").strip():
         sistema = ctx.sistemas.get(v["sistema"].strip().upper())
         if sistema is None:

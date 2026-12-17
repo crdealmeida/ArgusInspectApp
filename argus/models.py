@@ -18,7 +18,6 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 MEIA_HORA = Decimal("0.5")
-LINGUAGENS_MAINFRAME = {"COBOL", "NATURAL", "JCL"}
 REGEX_NOME_MAINFRAME = re.compile(r"^[A-Z0-9]{3,8}$")
 
 
@@ -221,24 +220,52 @@ class Analista(Auditoria):
         return self.apelido or self.nome
 
 
+class Plataforma(models.Model):
+    """Domínio de plataformas dos módulos (mantido na Administração)."""
+
+    nome = models.CharField(max_length=30, unique=True)
+    ordem = models.PositiveSmallIntegerField(default=0)
+    ativo = models.BooleanField(default=True, help_text="Inativa não aparece nas telas de cadastro, mas preserva os módulos que já a usam.")
+
+    class Meta:
+        ordering = ["ordem", "nome"]
+        verbose_name = "plataforma"
+
+    def __str__(self):
+        return self.nome
+
+
+class Linguagem(models.Model):
+    """Domínio de linguagens dos módulos (mantido na Administração).
+
+    A marca `mainframe` liga as regras de nome do mainframe (3 a 8 letras maiúsculas/números, começando
+    pela sigla de um sistema cadastrado); sem ela o nome é livre (até 60 caracteres) e o sistema é escolhido na tela.
+    """
+
+    nome = models.CharField(max_length=20, unique=True)
+    mainframe = models.BooleanField("padrão mainframe", default=False,
+                                    help_text="Nome de 3 a 8 letras maiúsculas ou números, iniciado pela sigla de um sistema.")
+    plataforma_padrao = models.ForeignKey(Plataforma, verbose_name="plataforma sugerida", null=True, blank=True,
+                                          on_delete=models.SET_NULL, related_name="+",
+                                          help_text="Preenchida sozinha no cadastro do módulo quando o usuário não escolhe outra.")
+    ordem = models.PositiveSmallIntegerField(default=0)
+    ativo = models.BooleanField(default=True, help_text="Inativa não aparece nas telas de cadastro, mas preserva os módulos que já a usam.")
+
+    class Meta:
+        ordering = ["ordem", "nome"]
+        verbose_name = "linguagem"
+        verbose_name_plural = "linguagens"
+
+    def __str__(self):
+        return self.nome
+
+
 class Modulo(Auditoria):
-    class Linguagem(models.TextChoices):
-        COBOL = "COBOL", "COBOL"
-        NATURAL = "NATURAL", "NATURAL"
-        JCL = "JCL", "JCL"
-        JAVA = "JAVA", "JAVA"
-        HTML = "HTML", "HTML"
-
-    class Plataforma(models.TextChoices):
-        ALTA = "ALTA", "Alta"
-        BAIXA_ESTATICO = "BAIXA_ESTATICO", "Baixa estático"
-        BAIXA_NAO_ESTATICO = "BAIXA_NAO_ESTATICO", "Baixa não estático"
-
     nome = models.CharField(max_length=60, help_text="Sem espaços. COBOL/NATURAL/JCL: até 8 letras maiúsculas ou números, começando pela sigla do sistema.")
-    linguagem = models.CharField(max_length=10, choices=Linguagem.choices)
+    linguagem = models.ForeignKey(Linguagem, on_delete=models.PROTECT, related_name="modulos")
     titulo = models.CharField("título", max_length=60)
     descricao = models.CharField("descrição", max_length=255, blank=True)
-    plataforma = models.CharField(max_length=20, choices=Plataforma.choices, blank=True)
+    plataforma = models.ForeignKey(Plataforma, on_delete=models.PROTECT, null=True, blank=True, related_name="modulos")
     sistema = models.ForeignKey(Sistema, on_delete=models.PROTECT, null=True, blank=True,
                                 help_text="Nos módulos mainframe é deduzido das 3 primeiras letras do nome.")
 
@@ -252,13 +279,13 @@ class Modulo(Auditoria):
 
     @property
     def e_mainframe(self):
-        return self.linguagem in LINGUAGENS_MAINFRAME
+        return bool(self.linguagem_id and self.linguagem.mainframe)
 
     def clean(self):
         nome = (self.nome or "").strip()
         if re.search(r"\s", nome):
             raise ValidationError({"nome": "O nome do módulo não pode ter espaços."})
-        if self.linguagem in LINGUAGENS_MAINFRAME:
+        if self.e_mainframe:
             nome = nome.upper()
             if not REGEX_NOME_MAINFRAME.fullmatch(nome):
                 raise ValidationError({"nome": "COBOL, NATURAL e JCL: de 3 a 8 caracteres, só letras maiúsculas e números."})
@@ -266,11 +293,12 @@ class Modulo(Auditoria):
             if sistema is None:
                 raise ValidationError({"nome": f"Os 3 primeiros caracteres ({nome[:3]}) não correspondem a nenhum sistema cadastrado."})
             self.sistema = sistema
-            # Plataforma é sugerida pela linguagem, mas pode ser trocada pelo usuário.
-            self.plataforma = self.plataforma or self.Plataforma.ALTA
         else:
             if self.sistema_id is None:
                 raise ValidationError({"sistema": "Informe o sistema responsável pelo módulo."})
+        # Plataforma é sugerida pela linguagem, mas pode ser trocada pelo usuário.
+        if self.plataforma_id is None and self.linguagem_id:
+            self.plataforma = self.linguagem.plataforma_padrao
         self.nome = nome
         if Modulo.objects.filter(nome__iexact=nome).exclude(pk=self.pk).exists():
             raise ValidationError({"nome": "Já existe um módulo com esse nome."})

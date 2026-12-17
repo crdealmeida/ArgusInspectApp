@@ -10,12 +10,17 @@ from django.test import TestCase
 from django.urls import reverse
 
 from argus.forms import PacoteForm
-from argus.models import Acao, Analista, Feriado, Inspecao, LogImportacao, Modulo, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao
+from argus.models import Acao, Analista, Feriado, Inspecao, Linguagem, LogImportacao, Modulo, Plataforma, Pacote, Projeto, RegistroTeste, Sistema, TipoAcao
 from argus.servicos import status as servico
 from argus.servicos.feriados import calcular_pascoa, carregar_feriados
 from argus.servicos.prazo import calcular_fim_previsto
 
 A = Acao.Status
+
+
+def lg(nome):
+    """Linguagem do domínio (semeada pela migração 0006) pelo nome."""
+    return Linguagem.objects.get(nome=nome)
 
 
 class BaseArgus(TestCase):
@@ -26,7 +31,7 @@ class BaseArgus(TestCase):
         cls.analista = Analista.objects.create(nome="Maria", cargo="Analista", horas_dia=8)
         cls.outro = Analista.objects.create(nome="João", cargo="Analista", horas_dia=4)
         cls.projeto = Projeto.objects.create(titulo="P", tipo=Projeto.Tipo.MVP, numero_identificador="HU1")
-        cls.modulo = Modulo.objects.create(nome="SYS2583", linguagem="COBOL", titulo="Mod", sistema=cls.sistema)
+        cls.modulo = Modulo.objects.create(nome="SYS2583", linguagem=lg("COBOL"), titulo="Mod", sistema=cls.sistema)
         cls.alterar = TipoAcao.objects.get(codigo="ALTERAR")
         cls.testar = TipoAcao.objects.get(codigo="TESTAR")
 
@@ -54,7 +59,7 @@ class FeriadosEPrazoTestes(TestCase):
 
 class ModuloTestes(BaseArgus):
     def montar(self, nome, linguagem="COBOL", **kw):
-        m = Modulo(nome=nome, linguagem=linguagem, titulo="t", **kw)
+        m = Modulo(nome=nome, linguagem=lg(linguagem), titulo="t", **kw)
         m.full_clean()
         return m
 
@@ -68,7 +73,7 @@ class ModuloTestes(BaseArgus):
         with self.assertRaises(ValidationError):
             self.montar("sys2583")  # duplicado ignorando caixa
         m = self.montar("sys0001")
-        self.assertEqual((m.nome, m.sistema, m.plataforma), ("SYS0001", self.sistema, "ALTA"))
+        self.assertEqual((m.nome, m.sistema, m.plataforma.nome), ("SYS0001", self.sistema, "Alta"))
 
     def test_java_aceita_especiais_e_exige_sistema(self):
         with self.assertRaises(ValidationError):
@@ -196,7 +201,7 @@ class TelasTestes(TestCase):
                          {"status": "EM_ANDAMENTO", "analista": Analista.objects.first().pk})
         pendente.refresh_from_db()
         self.assertEqual(pendente.status, A.EM_ANDAMENTO)
-        resposta = self.client.post(reverse("argus:modulo_novo"), {"nome": "xyz 1", "linguagem": "COBOL", "titulo": "t"})
+        resposta = self.client.post(reverse("argus:modulo_novo"), {"nome": "xyz 1", "linguagem": lg("COBOL").pk, "titulo": "t"})
         self.assertContains(resposta, "não pode ter espaços")
 
     def test_login_obrigatorio(self):
@@ -326,7 +331,7 @@ class RelatorioProjetoTestes(BaseArgus):
         call_command("inicializar_argus", verbosity=0)
 
     def montar_cenario(self):
-        self.outro_modulo = Modulo.objects.create(nome="SYS2584", linguagem="COBOL", titulo="Outro", sistema=self.sistema)
+        self.outro_modulo = Modulo.objects.create(nome="SYS2584", linguagem=lg("COBOL"), titulo="Outro", sistema=self.sistema)
         dev = self.nova_acao()
         dev.analista, dev.status = self.analista, A.CONCLUIDO
         dev.save()
@@ -502,7 +507,7 @@ class ImportacaoTestes(BaseArgus):
 
     def test_pacotes_chave_e_regras(self):
         self.nova_acao()  # o módulo SYS2583 passa a ter ação
-        Modulo.objects.create(nome="SYS0002", linguagem="COBOL", titulo="Sem ação", sistema=self.sistema)
+        Modulo.objects.create(nome="SYS0002", linguagem=lg("COBOL"), titulo="Sem ação", sistema=self.sistema)
         ok = {"requisicao": "R1", "sistema": "SYS", "modulo_guia": "SYS2583", "modulos": "SYS2583"}
         self.enviar("pacotes", [
             ok,                                                         # 2: novo
@@ -686,3 +691,90 @@ class ImportacaoPermissaoEAjudaTestes(TestCase):
         self.assertEqual(self.client.get(reverse("argus:ajuda"), {"q": "zzzqqq"}).context["resultados"], [])
         self.assertContains(self.client.get(reverse("argus:acoes")), reverse("argus:ajuda_secao", args=["acoes"]))
         self.assertContains(self.client.get(reverse("argus:ajuda_secao", args=["importacao"])), "Módulo guia")
+
+
+class DominiosTestes(BaseArgus):
+    """Linguagens, plataformas e tipos de ação são tabelas de domínio mantidas na Administração."""
+
+    def setUp(self):
+        self.client.force_login(self.usuario)
+
+    def test_dominios_semeados_pela_migracao(self):
+        self.assertEqual(set(Linguagem.objects.filter(mainframe=True).values_list("nome", flat=True)), {"COBOL", "NATURAL", "JCL"})
+        self.assertEqual(set(Linguagem.objects.filter(mainframe=False).values_list("nome", flat=True)), {"JAVA", "HTML"})
+        self.assertEqual(Plataforma.objects.count(), 3)
+        self.assertEqual(lg("COBOL").plataforma_padrao.nome, "Alta")
+
+    def test_nova_linguagem_usa_as_regras_pela_marca_mainframe(self):
+        db2 = Linguagem.objects.create(nome="DB2", mainframe=False)
+        m = Modulo(nome="ALR.TAB_CLIENTE", linguagem=db2, titulo="Tabela", sistema=self.sistema)
+        m.full_clean()  # nome livre
+        rpg = Linguagem.objects.create(nome="RPG", mainframe=True, plataforma_padrao=Plataforma.objects.get(nome="Baixa estático"))
+        with self.assertRaises(ValidationError):
+            Modulo(nome="ALR.TAB", linguagem=rpg, titulo="t").full_clean()  # padrão mainframe: sem ponto
+        m = Modulo(nome="sys0099", linguagem=rpg, titulo="t")
+        m.full_clean()
+        self.assertEqual((m.nome, m.sistema, m.plataforma.nome), ("SYS0099", self.sistema, "Baixa estático"))
+
+    def test_formulario_oferece_so_ativos_mas_preserva_o_gravado(self):
+        from argus.forms import ModuloForm
+
+        lg("HTML").ativo = False
+        Linguagem.objects.filter(nome="HTML").update(ativo=False)
+        Plataforma.objects.filter(nome="Baixa estático").update(ativo=False)
+        form = ModuloForm()
+        self.assertNotIn("HTML", [str(x) for x in form.fields["linguagem"].queryset])
+        self.assertNotIn("Baixa estático", [str(x) for x in form.fields["plataforma"].queryset])
+        html = Modulo.objects.create(nome="pagina.html", linguagem=lg("HTML"), titulo="p", sistema=self.sistema)
+        self.assertIn("HTML", [str(x) for x in ModuloForm(instance=html).fields["linguagem"].queryset])
+        self.assertContains(self.client.get(reverse("argus:modulo_novo")), 'data-mainframe="1"')
+
+    def test_linguagem_em_uso_nao_pode_ser_excluida(self):
+        from django.db.models import ProtectedError
+
+        with self.assertRaises(ProtectedError):
+            lg("COBOL").delete()
+
+    def test_administracao_abre_e_cadastra_dominios(self):
+        for modelo in ("linguagem", "plataforma", "tipoacao"):
+            self.assertEqual(self.client.get(f"/admin/argus/{modelo}/").status_code, 200, modelo)
+        resposta = self.client.post("/admin/argus/linguagem/add/", {"nome": "PLSQL", "mainframe": "", "ordem": 60, "ativo": "on"})
+        self.assertEqual(resposta.status_code, 302)
+        self.assertTrue(Linguagem.objects.filter(nome="PLSQL").exists())
+        self.client.post("/admin/argus/tipoacao/add/", {"codigo": "MODELAR", "nome": "Modelar", "ordem": 90, "ativo": "on"})
+        self.assertTrue(TipoAcao.objects.filter(codigo="MODELAR").exists())
+
+    def test_tipo_testar_nao_se_exclui_nem_inativa(self):
+        self.assertEqual(self.client.post(f"/admin/argus/tipoacao/{self.testar.pk}/delete/", {"post": "yes"}).status_code, 403)
+        self.client.post(f"/admin/argus/tipoacao/{self.testar.pk}/change/", {"nome": "Testar", "ordem": 40})  # sem "ativo"
+        self.testar.refresh_from_db()
+        self.assertTrue(self.testar.ativo)
+
+    def test_tipo_de_acao_inativo_some_do_formulario_e_da_importacao(self):
+        from argus.forms import AcaoForm
+
+        TipoAcao.objects.filter(codigo="LIBERAR").update(ativo=False)
+        self.assertNotIn("Liberar", [t.nome for t in AcaoForm().fields["tipo"].queryset])
+        from argus.servicos import importacao
+
+        self.assertNotIn("liberar", importacao.Contexto().tipos)
+
+    def test_importacao_usa_linguagens_cadastradas(self):
+        Linguagem.objects.create(nome="DB2", mainframe=False)
+        Linguagem.objects.filter(nome="HTML").update(ativo=False)
+        self.client.post(reverse("argus:importar_enviar", args=["modulos"]), {"arquivo": _planilha("modulos", [
+            {"nome": "ALR.TAB", "linguagem": "db2", "titulo": "T", "sistema": "SYS", "plataforma": "baixa estatico"},  # ok
+            {"nome": "p.html", "linguagem": "HTML", "titulo": "T", "sistema": "SYS"},                                  # inativa
+            {"nome": "x.y", "linguagem": "XYZ", "titulo": "T", "sistema": "SYS"},                                      # inexistente
+        ])})
+        log = LogImportacao.objects.get()
+        self.assertEqual([i["situacao"] for i in log.detalhes], ["criado", "erro", "erro"])
+        self.assertEqual(Modulo.objects.get(nome="ALR.TAB").plataforma.nome, "Baixa estático")
+        import io
+
+        from openpyxl import load_workbook
+
+        modelo = load_workbook(io.BytesIO(self.client.get(reverse("argus:importar_modelo", args=["modulos"])).content))["Dados"]
+        listas = [v.formula1 for v in modelo.data_validations.dataValidation]
+        self.assertTrue(any("DB2" in f for f in listas))
+        self.assertFalse(any("HTML" in f for f in listas))

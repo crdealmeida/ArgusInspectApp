@@ -22,7 +22,7 @@
 </div>
 <div class="row g-4 mt-0">
   <div class="col-lg-5"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-boxes"></i> Módulos</div>
-    <ul class="list-group list-group-flush">{% for m in modulos %}<li class="list-group-item bg-transparent"><a href="{% url 'argus:modulo' m.pk %}">{{ m }}</a> — {{ m.titulo }} <span class="text-secondary">({{ m.get_linguagem_display }})</span></li>{% endfor %}</ul></div></div>
+    <ul class="list-group list-group-flush">{% for m in modulos %}<li class="list-group-item bg-transparent"><a href="{% url 'argus:modulo' m.pk %}">{{ m }}</a> — {{ m.titulo }} <span class="text-secondary">({{ m.linguagem }})</span></li>{% endfor %}</ul></div></div>
   <div class="col-lg-7"><div class="card card-argus h-100"><div class="card-header"><i class="bi bi-search"></i> Inspeções vinculadas</div>
     <div class="table-responsive"><table class="table table-argus table-sm mb-0"><thead><tr><th>Módulo</th><th>Projeto</th><th>Status</th></tr></thead>
     <tbody>{% for i in inspecoes %}<tr><td><a class="link-linha" href="{% url 'argus:inspecao' i.pk %}">{{ i.modulo }}</a></td><td>{{ i.projeto.numero_identificador }}</td>
